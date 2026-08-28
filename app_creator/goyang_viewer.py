@@ -5,6 +5,7 @@
 """
 import json
 import os
+import re
 import subprocess
 import sys
 from datetime import date, datetime, timedelta
@@ -121,17 +122,37 @@ APP_CSS = """
 /* ── 매치 카드 ── */
 .match-list { display: flex; flex-direction: column; gap: 8px; }
 .match-card {
-  display: flex; align-items: stretch; gap: 14px;
+  display: flex; flex-direction: column;
   background: var(--surface-1); border: 1px solid var(--border);
-  border-radius: 14px; padding: 12px 16px; text-decoration: none;
+  border-radius: 14px; overflow: hidden;
   transition: transform .08s ease, box-shadow .08s ease, border-color .08s ease;
 }
 .match-card:hover {
   transform: translateY(-1px); box-shadow: 0 5px 14px rgba(14,138,94,.12);
   border-color: color-mix(in srgb, var(--pitch) 55%, var(--border));
-  text-decoration: none;
 }
 .match-card.closed { opacity: .5; }
+.mc-main {
+  display: flex; align-items: stretch; gap: 14px;
+  padding: 12px 16px; text-decoration: none;
+}
+.mc-main:hover { text-decoration: none; }
+
+/* ── 재게시(중복) 접기 ── */
+.mc-dups { border-top: 1px dashed var(--border); }
+.mc-dups > summary {
+  list-style: none; cursor: pointer; padding: 7px 16px;
+  font-size: .78rem; font-weight: 700; color: var(--text-muted);
+}
+.mc-dups > summary::-webkit-details-marker { display: none; }
+.mc-dups > summary::before { content: "▸ "; }
+.mc-dups[open] > summary::before { content: "▾ "; }
+.mc-dups a {
+  display: block; padding: 5px 16px 5px 28px; border-top: 1px solid var(--border);
+  font-size: .78rem; color: var(--text-secondary); text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+.mc-dups a:hover { background: var(--pitch-soft); color: var(--pitch-deep); }
 .mc-time {
   flex: 0 0 84px; display: flex; flex-direction: column; justify-content: center;
   border-right: 2px solid var(--pitch-soft); padding-right: 12px;
@@ -171,6 +192,39 @@ APP_CSS = """
   text-align: center; color: var(--text-muted); padding: 2.2rem 0;
   background: var(--surface-1); border: 1px dashed var(--border); border-radius: 14px;
 }
+
+/* ── 필터: 사이드바 & 팝오버 공통 섹션 라벨 ── */
+.side-label {
+  font-size: .7rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--pitch-deep); margin: 1.15rem 0 .4rem;
+  display: flex; align-items: center; gap: .4rem;
+}
+.side-label:first-child { margin-top: .1rem; }
+
+section[data-testid="stSidebar"] .block-container { padding-top: 1.5rem; }
+
+/* pills 선택 태그를 피치 테마로 (셀렉터 깨져도 무해) */
+[data-baseweb="tag"] {
+  background-color: var(--pitch-soft) !important;
+  color: var(--pitch-deep) !important;
+}
+
+/* 세부 필터 팝오버 트리거 버튼 */
+div[data-testid="stPopover"] button { border-radius: 999px; font-weight: 700; }
+
+/* ── 활성 필터 칩 ── */
+.filter-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: .5rem 0 1.1rem; }
+.filter-chip {
+  display: inline-flex; align-items: center; gap: .32rem;
+  font-size: .78rem; font-weight: 700; color: var(--text-secondary);
+  background: var(--surface-1); border: 1px solid var(--border);
+  padding: 3px 11px; border-radius: 999px;
+}
+.filter-chip.accent {
+  color: var(--pitch-deep); background: var(--pitch-soft);
+  border-color: color-mix(in srgb, var(--pitch) 45%, var(--border));
+}
+.filter-chip .fc-ic { font-size: .82rem; line-height: 1; }
 </style>
 """
 
@@ -246,6 +300,30 @@ def day_header_label(dt: date | None, today: date) -> str:
     return label
 
 
+def _short_date(iso: str) -> str:
+    """'2026-08-27' → '8/27'. 실패 시 원문."""
+    try:
+        _, m, d = str(iso).split("-")
+        return f"{int(m)}/{int(d)}"
+    except (ValueError, AttributeError):
+        return str(iso)
+
+
+def build_dups_details(reposts: list) -> str:
+    """재게시 목록을 <details>로 접어 반환. 없으면 빈 문자열."""
+    if not reposts:
+        return ""
+    rows = "".join(
+        f'<a href="{d["url"]}" target="_blank">{_short_date(d["created"])} · {d["source"]}</a>'
+        for d in reposts
+    )
+    return (
+        f'<details class="mc-dups">'
+        f'<summary>같은 경기로 이전에 {len(reposts)}번 더 올라왔어요</summary>'
+        f'{rows}</details>'
+    )
+
+
 def build_match_card(r: pd.Series, ordered_intents: list) -> str:
     url    = r["url"]
     title  = r["title"].replace("<", "&lt;").replace(">", "&gt;")
@@ -272,18 +350,23 @@ def build_match_card(r: pd.Series, ordered_intents: list) -> str:
         else ' <span class="badge badge-open">모집중</span>'
     )
 
+    dups_html = build_dups_details(r.get("reposts") or [])
+
     return f"""
-    <a class="match-card{' closed' if closed else ''}" href="{url}" target="_blank">
-      <div class="mc-time">{time_html}</div>
-      <div class="mc-body">
-        {venue_html}
-        <div class="mc-title">{title}</div>
-      </div>
-      <div class="mc-side">
-        <div>{badges}</div>
-        <div class="mc-src">{r["source"]}</div>
-      </div>
-    </a>"""
+    <div class="match-card{' closed' if closed else ''}">
+      <a class="mc-main" href="{url}" target="_blank">
+        <div class="mc-time">{time_html}</div>
+        <div class="mc-body">
+          {venue_html}
+          <div class="mc-title">{title}</div>
+        </div>
+        <div class="mc-side">
+          <div>{badges}</div>
+          <div class="mc-src">{r["source"]}</div>
+        </div>
+      </a>
+      {dups_html}
+    </div>"""
 
 
 def build_match_list(df: pd.DataFrame, ordered_intents: list, today: date) -> str:
@@ -384,9 +467,58 @@ with open(POSTS_JSON, encoding="utf-8") as f:
 df = pd.DataFrame(posts)
 df["경기일자"] = df["match_date"]
 df["시간"]     = df["match_time"]
-df = df.sort_values("created", ascending=False).reset_index(drop=True)
+df["_dnum"]   = pd.to_numeric(df["dataid"], errors="coerce").fillna(-1)
+df = df.sort_values(["created", "_dnum"], ascending=False).reset_index(drop=True)
 df["match_dt"] = [parse_match_date(md, cr) for md, cr in zip(df["경기일자"], df["created"])]
 all_intents = sorted(df["intent"].dropna().unique().tolist())
+
+
+# ── 재게시(중복) 글 묶기 ────────────────────────
+# 같은 경기(장소·경기일·시간·의도)로 여러 번 올라온 글을 하나로 축약한다.
+# daum·naver 교차 게시나 날짜 표기 차이(08.08 / 8.8 / 8월 8일)는 파싱 후 값이 같아지므로
+# 자연히 묶인다. 장소 매칭이 안 된 글은 장소후보 텍스트를 정규화해 보조 키로 사용하되,
+# 후보에 장소성 단어(공원·구장·운동장 등)가 있을 때만 — 오탐을 막기 위함.
+_WEEKDAY_TOK = re.compile(r'(?<![가-힣])[월화수목금토일](?![가-힣])')
+_PLACE_KW = re.compile(r'공원|구장|운동장|체육|학교|센터|스타디움|경기장|그라운드|풋살|필드|축구장')
+
+
+def _clean(v) -> str:
+    return "" if pd.isna(v) else str(v).strip()
+
+
+def _venue_token(row) -> str:
+    """장소 매칭 성공 시 표준명, 실패 시 정규화한 장소후보(장소성 단어 있을 때만)."""
+    std = _clean(row["std_name"])
+    if std:
+        return std
+    cand = _WEEKDAY_TOK.sub("", _clean(row["venue_candidate"]))
+    cand = re.sub(r"\s+", "", cand)
+    return cand if len(cand) >= 6 and _PLACE_KW.search(cand) else ""
+
+
+def _dup_key(row) -> str | None:
+    v, d, t = _venue_token(row), _clean(row["경기일자"]), _clean(row["시간"])
+    if not (v and d and t):
+        return None
+    return "__".join((v, d, t, _clean(row["intent"])))
+
+
+df["_dupkey"] = df.apply(_dup_key, axis=1)
+df["repost_count"] = 0
+df["reposts"] = [[] for _ in range(len(df))]      # 대표행에 [{created,url,source}...] 매달기
+_repost_drop_idx: list[int] = []
+
+for _key, _grp in df[df["_dupkey"].notna()].groupby("_dupkey", sort=False):
+    if len(_grp) < 2:
+        continue
+    _rep = _grp.index[0]                          # created·dataid 최신 = 대표
+    _subs = _grp.index[1:]
+    df.at[_rep, "reposts"] = [
+        {"created": df.at[i, "created"], "url": df.at[i, "url"], "source": df.at[i, "source"]}
+        for i in _subs
+    ]
+    df.at[_rep, "repost_count"] = len(_subs)
+    _repost_drop_idx.extend(_subs)
 
 NO_CITY = "(도시 미지정)"
 
@@ -398,46 +530,33 @@ def city_mask(frame: pd.DataFrame, selected: list) -> pd.Series:
     return mask
 
 
-# ── 사이드바 필터 ───────────────────────────────
+# ── 필터 상태 초기화 ────────────────────────────
 selected_dates = None
 selected_venues = None
 df_complete = None
+date_filter_label = None
+include_no_date = include_no_time = include_no_place = False
 
+# ── 사이드바: 핵심 필터 (보기 방식 · 지역) ───────
 with st.sidebar:
-    st.header("필터")
-
-    # dimension 1: 보기 구분
-    st.subheader("보기 구분")
-    view_mode = st.radio(
-        "보기 구분",
+    st.markdown('<div class="side-label">🔍 보기 방식</div>', unsafe_allow_html=True)
+    view_mode = st.segmented_control(
+        "보기 방식",
         ["필터보기", "전체보기"],
-        horizontal=True,
+        default="필터보기",
         label_visibility="collapsed",
         help="필터보기: 날짜·시간·장소가 모두 입력된 게시글만 표시",
+    ) or "필터보기"
+
+    _dup_total = int(df["repost_count"].sum())
+    dedup_on = st.checkbox(
+        f"재게시 글 접기{f' ({_dup_total}건)' if _dup_total else ''}",
+        value=True,
+        help="같은 경기(장소·경기일·시간)로 여러 번 올라온 글을 최신 1건만 표시하고 "
+             "나머지는 카드 안에 접어 둡니다.",
     )
 
-    if view_mode == "필터보기":
-        include_no_date  = st.checkbox("날짜 미완성인 것 보기", value=False)
-        include_no_time  = st.checkbox("시간 미완성인 것 보기", value=False)
-        include_no_place = st.checkbox("장소 미완성인 것 보기", value=False)
-
-    st.divider()
-
-    # dimension: 글 구분 (의도 분류)
-    st.subheader("글 구분")
-    selected_intents = st.pills(
-        "글 구분",
-        options=all_intents,
-        selection_mode="multi",
-        default=all_intents,
-        label_visibility="collapsed",
-    )
-    exclude_closed = st.checkbox("마감된 글 제외", value=False)
-
-    st.divider()
-
-    # dimension 2: 지역 필터
-    st.subheader("지역 필터")
+    st.markdown('<div class="side-label">📍 지역</div>', unsafe_allow_html=True)
     cities = sorted(df["city"].dropna().unique().tolist())
     if (df["city"].isna() | (df["city"] == "")).any():
         cities.append(NO_CITY)
@@ -447,12 +566,43 @@ with st.sidebar:
         options=cities,
         selection_mode="multi",
         default=default_cities,
+        label_visibility="collapsed",
     )
 
-    # 필터보기 전용 상세 필터
+# 재게시 글 접기: 대표행만 남기고 하위 재게시글 제거 (이후 필터·KPI는 대표행 기준)
+if dedup_on and _repost_drop_idx:
+    df = df.drop(index=_repost_drop_idx).reset_index(drop=True)
+elif not dedup_on:
+    # 펼침 모드 — 모든 글을 개별 카드로, 카드 안 접기 표시는 숨김
+    df["reposts"] = [[] for _ in range(len(df))]
+    df["repost_count"] = 0
+
+# ── 세부 필터: 팝오버 (글 구분 · 미완성 포함 · 날짜 · 장소) ──
+with st.popover("세부 필터", icon="⚙️"):
+    st.markdown('<div class="side-label">🏷️ 글 구분</div>', unsafe_allow_html=True)
+    selected_intents = st.pills(
+        "글 구분",
+        options=all_intents,
+        selection_mode="multi",
+        default=all_intents,
+        label_visibility="collapsed",
+    )
+    exclude_closed = st.checkbox("마감된 글 제외", value=False)
+
     if view_mode == "필터보기":
         st.divider()
-        st.subheader("상세 필터")
+        st.markdown('<div class="side-label">🧩 미완성 항목 포함</div>', unsafe_allow_html=True)
+        incomplete = st.pills(
+            "미완성 포함",
+            options=["날짜", "시간", "장소"],
+            selection_mode="multi",
+            default=[],
+            label_visibility="collapsed",
+            help="선택한 항목이 비어 있어도 목록에 표시합니다",
+        )
+        include_no_date  = "날짜" in incomplete
+        include_no_time  = "시간" in incomplete
+        include_no_place = "장소" in incomplete
 
         df_base = (
             df[city_mask(df, selected_cities)].copy()
@@ -475,6 +625,8 @@ with st.sidebar:
         match_dts = df_complete["match_dt"].tolist()
         valid_dts = sorted(d for d in match_dts if d)
 
+        st.divider()
+        st.markdown('<div class="side-label">📅 경기 날짜</div>', unsafe_allow_html=True)
         if valid_dts:
             dmin, dmax = valid_dts[0], valid_dts[-1]
             picked = st.date_input(
@@ -482,6 +634,7 @@ with st.sidebar:
                 value=(dmin, dmax),
                 min_value=dmin,
                 max_value=dmax,
+                label_visibility="collapsed",
                 help="달력에서 시작일과 종료일을 차례로 클릭하세요",
             )
             # 시작일만 클릭한 상태면 1개짜리 튜플이 오므로 종료일로도 사용
@@ -494,18 +647,61 @@ with st.sidebar:
                 md for md, dt in zip(df_complete["경기일자"], match_dts)
                 if dt and start <= dt <= end
             }
+            if not (start == dmin and end == dmax):
+                date_filter_label = f"{start.month}/{start.day}~{end.month}/{end.day}"
         else:
             selected_dates = None  # 달력 자체가 없으면 날짜 필터 미적용
             if df_complete.empty:
                 st.warning("조건에 맞는 게시글이 없습니다.")
 
         st.divider()
-
+        st.markdown('<div class="side-label">🥅 장소</div>', unsafe_allow_html=True)
         venues = sorted(df_complete["std_name"].dropna().unique().tolist())
         if venues:
-            selected_venues = st.pills("장소 선택", options=venues, selection_mode="multi", default=venues)
+            selected_venues = st.pills(
+                "장소 선택", options=venues, selection_mode="multi",
+                default=venues, label_visibility="collapsed",
+            )
         else:
             selected_venues = []
+
+# ── 활성 필터 칩 ────────────────────────────────
+chips: list[tuple[str, str, bool]] = []
+if selected_cities:
+    _head = selected_cities[0]
+    _extra = f" +{len(selected_cities) - 1}" if len(selected_cities) > 1 else ""
+    chips.append(("📍", f"{_head}{_extra}", True))
+if view_mode == "전체보기":
+    chips.append(("👁️", "전체보기", False))
+if selected_intents and set(selected_intents) != set(all_intents):
+    _label = (
+        f"{selected_intents[0]} 외 {len(selected_intents) - 1}"
+        if len(selected_intents) > 1 else selected_intents[0]
+    )
+    chips.append(("🏷️", _label, False))
+if exclude_closed:
+    chips.append(("⛔", "모집중만", False))
+if not dedup_on and _repost_drop_idx:
+    chips.append(("🔁", "재게시 글 펼침", False))
+if date_filter_label:
+    chips.append(("📅", date_filter_label, False))
+_incomplete_on = [
+    k for k, v in (("날짜", include_no_date), ("시간", include_no_time), ("장소", include_no_place)) if v
+]
+if _incomplete_on:
+    chips.append(("🧩", f"{'·'.join(_incomplete_on)} 미완성 포함", False))
+if selected_venues and df_complete is not None:
+    _venue_total = df_complete["std_name"].dropna().nunique()
+    if 0 < len(selected_venues) < _venue_total:
+        chips.append(("🥅", f"장소 {len(selected_venues)}곳", False))
+
+if chips:
+    _chip_html = "".join(
+        f'<span class="filter-chip{" accent" if acc else ""}">'
+        f'<span class="fc-ic">{ic}</span>{txt}</span>'
+        for ic, txt, acc in chips
+    )
+    st.markdown(f'<div class="filter-chips">{_chip_html}</div>', unsafe_allow_html=True)
 
 # ── 필터 적용 ───────────────────────────────────
 if not selected_cities:
