@@ -4,3 +4,6 @@ app_creator/my_env/
 app_creator/__pycache__/
 *.pyc
 app_creator/myenv/
+
+# 크롤링 중간 산출물 (parse_posts.py로 재생성)
+app_creator/posts_raw.json
