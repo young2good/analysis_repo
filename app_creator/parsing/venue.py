@@ -2,7 +2,8 @@
 
 parse_posts.py 파이프라인에서 사용한다.
 장소 사전은 parsing/data/ 의 CSV 두 개로 관리한다 (엑셀로 열어 편집 가능, UTF-8 BOM).
-  - venues.csv:  std_name, city, sido   표준 장소명 → 도시·시도
+  - venues.csv:  std_name, city, sido, gu   표준 장소명 → 도시·시도·구
+                 (gu는 서울·인천처럼 구 단위 필터가 필요한 곳만 채운다)
   - aliases.csv: alias, std_name        게시글 표기 변형 → 표준 장소명
 새 장소는 venues.csv에 한 줄, 표기 변형은 aliases.csv에 한 줄 추가하면 된다.
 """
@@ -13,6 +14,9 @@ from pathlib import Path
 DATA_DIR = Path(__file__).resolve().parent / "data"
 VENUES_CSV = DATA_DIR / "venues.csv"
 ALIASES_CSV = DATA_DIR / "aliases.csv"
+
+# 구 단위 필터를 쓰는 시도: 이 시도의 장소는 gu가 반드시 있어야 한다.
+GU_REQUIRED_SIDO = {"서울특별시", "인천광역시"}
 
 STOPWORDS = [
     '무료초청', '매치초청', '초청경기', '초청매치', '초청',
@@ -31,7 +35,7 @@ def _read_csv(path):
 
 
 def load_venues():
-    """표준 장소명 → {"city", "sido"} 사전을 반환한다."""
+    """표준 장소명 → {"city", "sido", "gu"} 사전을 반환한다. gu는 없으면 빈 문자열."""
     venues = {}
     for row in _read_csv(VENUES_CSV):
         std = row["std_name"]
@@ -41,7 +45,9 @@ def load_venues():
             raise ValueError(f"venues.csv: '{std}'의 city/sido가 비어 있습니다.")
         if std in venues:
             raise ValueError(f"venues.csv: '{std}'가 중복되었습니다.")
-        venues[std] = {"city": row["city"], "sido": row["sido"]}
+        if row["sido"] in GU_REQUIRED_SIDO and not row.get("gu"):
+            raise ValueError(f"venues.csv: '{std}'({row['sido']})의 gu가 비어 있습니다.")
+        venues[std] = {"city": row["city"], "sido": row["sido"], "gu": row.get("gu", "")}
     return venues
 
 
@@ -81,27 +87,29 @@ def extract_venue_candidate(title):
 
 
 def match_venue(candidate, sorted_aliases, alias_map, venues):
-    """장소 후보 텍스트를 alias 사전과 양방향 부분일치로 매칭한다. (표준명, 도시, 시도) 반환."""
+    """장소 후보 텍스트를 alias 사전과 양방향 부분일치로 매칭한다. (표준명, 도시, 시도, 구) 반환."""
     if not candidate:
-        return None, None, None
+        return None, None, None, None
     for alias in sorted_aliases:
         if alias in candidate or candidate in alias:
             std = alias_map[alias]
-            return std, venues[std]["city"], venues[std]["sido"]
-    return None, None, None
+            v = venues[std]
+            return std, v["city"], v["sido"], v["gu"] or None
+    return None, None, None, None
 
 
 def apply_mapping(posts):
-    """posts 각 항목에 venue_candidate / std_name / city / sido 필드를 채워 반환한다."""
+    """posts 각 항목에 venue_candidate / std_name / city / sido / gu 필드를 채워 반환한다."""
     venues = load_venues()
     alias_map = load_aliases(venues)
     sorted_aliases = sorted(alias_map.keys(), key=len, reverse=True)
 
     for p in posts:
         candidate = extract_venue_candidate(p["title"])
-        std, city, sido = match_venue(candidate, sorted_aliases, alias_map, venues)
+        std, city, sido, gu = match_venue(candidate, sorted_aliases, alias_map, venues)
         p["venue_candidate"] = candidate
         p["std_name"] = std
         p["city"] = city
         p["sido"] = sido
+        p["gu"] = gu
     return posts
