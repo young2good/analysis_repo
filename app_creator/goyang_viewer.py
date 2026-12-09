@@ -588,6 +588,10 @@ with st.popover("세부 필터", icon="⚙️"):
         label_visibility="collapsed",
     )
     exclude_closed = st.checkbox("마감된 글 제외", value=False)
+    only_evening = st.checkbox(
+        "19시 이후만", value=False,
+        help="경기 시작 시각이 19시 이후인 글만 표시합니다 (시간이 비었거나 읽을 수 없는 글은 제외)",
+    )
 
     if view_mode == "필터보기":
         st.divider()
@@ -681,6 +685,8 @@ if selected_intents and set(selected_intents) != set(all_intents):
     chips.append(("🏷️", _label, False))
 if exclude_closed:
     chips.append(("⛔", "모집중만", False))
+if only_evening:
+    chips.append(("🌙", "19시 이후", False))
 if not dedup_on and _repost_drop_idx:
     chips.append(("🔁", "재게시 글 펼침", False))
 if date_filter_label:
@@ -716,6 +722,11 @@ if not view.empty:
         view = view[view["intent"].isin(selected_intents)]
     if exclude_closed:
         view = view[~view["is_closed"]]
+    if only_evening:
+        def _start_hour(t):
+            m = re.search(r"\d{1,2}", str(t))
+            return int(m.group()) if m else -1
+        view = view[view["시간"].map(_start_hour) >= 19]
 
 if view_mode == "필터보기" and not view.empty:
     if selected_dates is not None:
