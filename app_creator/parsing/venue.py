@@ -86,16 +86,48 @@ def extract_venue_candidate(title):
     return text if text else None
 
 
-def match_venue(candidate, sorted_aliases, alias_map, venues):
-    """장소 후보 텍스트를 alias 사전과 양방향 부분일치로 매칭한다. (표준명, 도시, 시도, 구) 반환."""
+def region_names(venues):
+    """venues의 city/sido/gu에서 지역명 집합을 만든다. '파주시'는 '파주'와 '파주시' 둘 다 포함한다.
+
+    지역명만 있는 후보("파주")는 특정 장소를 가리키지 않으므로 역방향 매칭에서 제외하는 데 쓴다.
+    """
+    names = set()
+    for v in venues.values():
+        for key in ("city", "sido", "gu"):
+            name = v[key]
+            if name:
+                names.add(name)
+                names.add(re.sub(r'(특별시|광역시|시|구|군|도)$', '', name))
+    return names
+
+
+def match_venue(candidate, sorted_aliases, alias_map, venues, regions=frozenset()):
+    """장소 후보 텍스트를 alias 사전과 매칭한다. (표준명, 도시, 시도, 구) 반환.
+
+    1) 정방향: 후보 안에 alias가 들어 있으면 매칭 (긴 alias 우선).
+    2) 역방향: 후보가 alias 안에 들어 있는 경우(후보가 축약형)는, 후보가 지역명이 아니고
+       그 후보를 포함하는 alias들이 모두 같은 표준 장소를 가리킬 때만 매칭한다.
+       "파주"처럼 지역명이거나 "남양주종합운동장"처럼 여러 장소(A·B·C 구장)에 걸치면
+       임의로 고르지 않고 미매핑으로 둔다.
+    """
     if not candidate:
         return None, None, None, None
+
+    std = None
     for alias in sorted_aliases:
-        if alias in candidate or candidate in alias:
+        if alias in candidate:
             std = alias_map[alias]
-            v = venues[std]
-            return std, v["city"], v["sido"], v["gu"] or None
-    return None, None, None, None
+            break
+
+    if std is None and candidate not in regions:
+        stds = {alias_map[a] for a in sorted_aliases if candidate in a}
+        if len(stds) == 1:
+            std = stds.pop()
+
+    if std is None:
+        return None, None, None, None
+    v = venues[std]
+    return std, v["city"], v["sido"], v["gu"] or None
 
 
 def apply_mapping(posts):
@@ -103,10 +135,11 @@ def apply_mapping(posts):
     venues = load_venues()
     alias_map = load_aliases(venues)
     sorted_aliases = sorted(alias_map.keys(), key=len, reverse=True)
+    regions = region_names(venues)
 
     for p in posts:
         candidate = extract_venue_candidate(p["title"])
-        std, city, sido, gu = match_venue(candidate, sorted_aliases, alias_map, venues)
+        std, city, sido, gu = match_venue(candidate, sorted_aliases, alias_map, venues, regions)
         p["venue_candidate"] = candidate
         p["std_name"] = std
         p["city"] = city
