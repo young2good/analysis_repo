@@ -15,7 +15,7 @@ from .intent import classify_intent, detect_closed
 def enrich(posts):
     """posts 각 항목에 파생 필드를 채워 반환한다.
 
-    추가 필드: venue_candidate, std_name, city,
+    추가 필드: venue_candidate, std_name, city, sido, gu,
               match_date, match_time, intent, is_closed
     """
     posts = apply_mapping(posts)
