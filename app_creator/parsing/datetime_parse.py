@@ -1,38 +1,176 @@
-"""게시글 제목에서 경기 날짜·시간을 추출하는 모듈.
+"""게시글 제목에서 경기 날짜·시간을 추출해 정규화하는 모듈.
 
-parse_posts.py 파이프라인에서 사용한다.
+parse_posts.py 파이프라인에서 사용한다. 출력 형식:
+  - 날짜: "YYYY-MM-DD", 모르면 "".
+      연도가 없는 표기는 게시일(created)에서 가장 가까운 해로 정한다 (12월 말 글의 "1/3"은 다음 해).
+      월만 있는 표기("12월")나 해석할 수 없는 날짜는 날짜 미정("")으로 둔다.
+      날짜가 여러 개 나열되면 가장 앞의 날짜 하나만 쓴다.
+  - 시간: 24시간제 "HH:MM". 시작·종료를 따로 반환한다.
+      시간이 하나만 있으면 시작 시간으로 보고 종료 시간은 비운다. 시간을 모르면 둘 다 "".
+      오전/오후 표기가 없는 시각 중 1~5시는 오후로 본다 ("2~4시" → 14:00~16:00).
+      6~11시는 오전, 12시 이후는 적힌 그대로다.
+  - 표시용: "20:00~23:00", 종료를 모르면 "20:00~", 시간을 모르면 "".
 """
 import re
+from datetime import date
+
+# ── 날짜 ────────────────────────────────────────
+# 연도가 있는 표기: 2026.12.13 / 26.12.17
+_FULL_DATE = re.compile(r'(?<!\d)(\d{4}|\d{2})\s*[./]\s*(\d{1,2})\s*[./]\s*(\d{1,2})(?!\d)')
+# 12월 6일 / 12월6
+_KOR_DATE = re.compile(r'(\d{1,2})월\s*(\d{1,2})일?')
+# 12/6, 12.6. 뒤에 숫자 그룹이 더 이어지는 나열("6.13.20.27일")은 날짜로 보지 않는다.
+_MD_DATE = re.compile(r'(?<![\d./])(\d{1,2})\s*[./]\s*(\d{1,2})(?!\d)(?!\s*[./]\s*\d)')
 
 
-def extract_date(title: str) -> str:
-    m = re.search(r'(\d{1,2})월\s*(\d{1,2})일?', title)
-    if m:
-        return f"{m.group(1)}/{m.group(2)}"
-    m = re.search(r'(\d{1,2})[./]\s*(\d{1,2})', title)
-    if m:
-        return f"{int(m.group(1))}/{int(m.group(2))}"
-    m = re.search(r'(\d{1,2})월', title)
-    if m:
-        return f"{m.group(1)}월"
+def _parse_created(created):
+    try:
+        return date.fromisoformat(str(created)[:10])
+    except ValueError:
+        return None
+
+
+def _nearest_date(month, day, ref):
+    """ref(게시일)에서 가장 가까운 해의 month/day를 date로 돌려준다. 없는 날짜면 None."""
+    best = None
+    for year in (ref.year - 1, ref.year, ref.year + 1):
+        try:
+            d = date(year, month, day)
+        except ValueError:
+            continue
+        key = (abs((d - ref).days), -d.toordinal())  # 거리가 같으면 더 늦은 날짜
+        if best is None or key < best[0]:
+            best = (key, d)
+    return best[1] if best else None
+
+
+def extract_date(title: str, created="") -> str:
+    """제목에서 경기 날짜를 "YYYY-MM-DD"로 추출한다. 모르면 "".
+
+    created는 게시일("YYYY-MM-DD ..."). 연도가 없는 표기의 연도를 정하는 기준이다.
+    """
+    for m in _FULL_DATE.finditer(title):
+        y, mo, d = m.groups()
+        year = int(y) + 2000 if len(y) == 2 else int(y)
+        try:
+            return date(year, int(mo), int(d)).isoformat()
+        except ValueError:
+            continue
+
+    ref = _parse_created(created)
+    if ref is None:
+        return ""
+    for pattern in (_KOR_DATE, _MD_DATE):
+        for m in pattern.finditer(title):
+            d = _nearest_date(int(m.group(1)), int(m.group(2)), ref)
+            if d:
+                return d.isoformat()
     return ""
+
+
+# ── 시간 ────────────────────────────────────────
+_AP = r'(?:(오전|오후)\s*)?'  # 오전/오후 접두 (캡처 1개)
+
+# 18:00~20:00 / 오전 06:00-10:00
+_T_COLON_RANGE = re.compile(
+    _AP + r'(\d{1,2}):(\d{2})\s*[-~]\s*' + _AP + r'(\d{1,2}):(\d{2})'
+)
+# 13시~16시 / 오후 2시-4시 / 14시16시 / 8시30분~10시
+_T_SI_RANGE = re.compile(
+    _AP + r'(\d{1,2})시(?!간)\s*(?:(\d{1,2})분)?\s*[-~]?\s*' + _AP + r'(\d{1,2})시(?!간)\s*(?:(\d{1,2})분)?'
+)
+# 7~10시 / 오전 8-11시 / 20-22시15분
+_T_NUM_SI_RANGE = re.compile(
+    _AP + r'(\d{1,2})\s*[-~]\s*' + _AP + r'(\d{1,2})\s*시(?!간)(?:\s*(\d{1,2})분)?'
+)
+# 14-16 (시 없이 숫자만). 날짜(12/13-14)나 다른 숫자 뒤에 붙은 경우는 제외한다.
+_T_NUM_RANGE = re.compile(
+    r'(?:(오전|오후)\s*|(?<![\w/.:]))(\d{1,2})\s*[-~]\s*(\d{1,2})(?![\w/.:])'
+)
+# 19:30
+_T_COLON = re.compile(r'(?<![\d:])' + _AP + r'(\d{1,2}):(\d{2})(?![\d:])')
+# 10시 / 오전 6시 / 8시30분
+_T_SI = re.compile(_AP + r'(\d{1,2})시(?!간)(?:\s*(\d{1,2})분)?')
+
+
+def _int(v):
+    return None if v is None else int(v)
+
+
+def _hour24(hour, marker, guess_pm):
+    if marker == "오후":
+        return hour + 12 if hour < 12 else hour
+    if marker == "오전":
+        return 0 if hour == 12 else hour
+    if guess_pm and 1 <= hour <= 5:
+        return hour + 12
+    return hour
+
+
+def _to_range(sh, sm=None, eh=None, em=None, s_mark=None, e_mark=None, guess_pm=False):
+    """원시 시·분을 24시간제 ((시, 분) 시작, (시, 분) 종료 또는 None)로 바꾼다. 시작이 올바르지 않으면 None."""
+    sm = sm or 0
+    if not (0 <= sh <= 23 and 0 <= sm <= 59):
+        return None
+    start_h = _hour24(sh, s_mark, guess_pm)
+    if start_h > 23:
+        return None
+    start = (start_h, sm)
+
+    end = None
+    if eh is not None:
+        em = em or 0
+        if 0 <= eh <= 24 and 0 <= em <= 59:
+            marker = e_mark or s_mark
+            if marker is None and start_h != sh:  # 시작을 오후로 추정했다면 종료도 오후
+                marker = "오후"
+            end_h = _hour24(eh, marker, False)
+            if (end_h, em) <= start and end_h < 12:  # "11~1시"처럼 오후로 넘어가는 경우
+                end_h += 12
+            if (end_h, em) > start and end_h * 60 + em <= 24 * 60:
+                end = (end_h, em)
+    return start, end
+
+
+def _fmt(hm):
+    return f"{hm[0]:02d}:{hm[1]:02d}"
+
+
+# (패턴, 매치 그룹 → _to_range 인자). 위에서부터 먼저 맞는 것을 쓴다.
+_TIME_RULES = [
+    (_T_COLON_RANGE, lambda g: dict(sh=int(g[1]), sm=int(g[2]), eh=int(g[4]), em=int(g[5]),
+                                    s_mark=g[0], e_mark=g[3])),
+    (_T_SI_RANGE, lambda g: dict(sh=int(g[1]), sm=_int(g[2]), eh=int(g[4]), em=_int(g[5]),
+                                 s_mark=g[0], e_mark=g[3], guess_pm=True)),
+    (_T_NUM_SI_RANGE, lambda g: dict(sh=int(g[1]), eh=int(g[3]), em=_int(g[4]),
+                                     s_mark=g[0], e_mark=g[2], guess_pm=True)),
+    (_T_NUM_RANGE, lambda g: dict(sh=int(g[1]), eh=int(g[2]), s_mark=g[0], guess_pm=True)),
+    (_T_COLON, lambda g: dict(sh=int(g[1]), sm=int(g[2]), s_mark=g[0])),
+    (_T_SI, lambda g: dict(sh=int(g[1]), sm=_int(g[2]), s_mark=g[0], guess_pm=True)),
+]
+
+
+def extract_time_range(title: str) -> tuple[str, str]:
+    """제목에서 (시작, 종료) 시간을 24시간제 "HH:MM"으로 추출한다.
+
+    시간이 하나만 있으면 (시작, ""), 시간을 모르면 ("", "").
+    """
+    for pattern, to_args in _TIME_RULES:
+        for m in pattern.finditer(title):
+            result = _to_range(**to_args(m.groups()))
+            if result:
+                start, end = result
+                return _fmt(start), _fmt(end) if end else ""
+    return "", ""
+
+
+def format_time_range(start: str, end: str) -> str:
+    """화면 표시용 문자열. "20:00~23:00", 종료를 모르면 "20:00~", 시간을 모르면 ""."""
+    if not start:
+        return ""
+    return f"{start}~{end}" if end else f"{start}~"
 
 
 def extract_time(title: str) -> str:
-    m = re.search(r'(\d{1,2}:\d{2})\s*[-~]\s*(\d{1,2}:\d{2})', title)
-    if m:
-        return f"{m.group(1)}~{m.group(2)}"
-    m = re.search(r'(오전|오후)?\s*(\d{1,2})\s*[~\-]\s*(\d{1,2})\s*시', title)
-    if m:
-        prefix = m.group(1) or ""
-        return f"{prefix}{m.group(2)}~{m.group(3)}시"
-    m = re.search(r'(\d{1,2})시\s*[-~]\s*(\d{1,2})시', title)
-    if m:
-        return f"{m.group(1)}~{m.group(2)}시"
-    m = re.search(r'\b(\d{1,2})\s*[~\-]\s*(\d{1,2})\b', title)
-    if m and int(m.group(1)) <= 24 and int(m.group(2)) <= 24:
-        return f"{m.group(1)}~{m.group(2)}시"
-    m = re.search(r'(\d{1,2})시', title)
-    if m:
-        return f"{m.group(1)}시"
-    return ""
+    """제목에서 표시용 시간 문자열을 만든다."""
+    return format_time_range(*extract_time_range(title))
