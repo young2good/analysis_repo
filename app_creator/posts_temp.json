@@ -14,6 +14,7 @@
     "start_time": "",
     "end_time": "",
     "match_time": "",
+    "time_band": "",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -32,6 +33,7 @@
     "start_time": "07:00",
     "end_time": "10:00",
     "match_time": "07:00~10:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -50,6 +52,7 @@
     "start_time": "09:00",
     "end_time": "11:00",
     "match_time": "09:00~11:00",
+    "time_band": "오전",
     "intent": "기타",
     "is_closed": false
   },
@@ -68,6 +71,7 @@
     "start_time": "08:00",
     "end_time": "11:00",
     "match_time": "08:00~11:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -86,6 +90,7 @@
     "start_time": "07:00",
     "end_time": "11:00",
     "match_time": "07:00~11:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -104,6 +109,7 @@
     "start_time": "06:00",
     "end_time": "08:00",
     "match_time": "06:00~08:00",
+    "time_band": "오전",
     "intent": "기타",
     "is_closed": false
   },
@@ -122,6 +128,7 @@
     "start_time": "07:00",
     "end_time": "10:00",
     "match_time": "07:00~10:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -140,6 +147,7 @@
     "start_time": "07:00",
     "end_time": "10:00",
     "match_time": "07:00~10:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -158,6 +166,7 @@
     "start_time": "13:00",
     "end_time": "16:00",
     "match_time": "13:00~16:00",
+    "time_band": "낮",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -176,6 +185,7 @@
     "start_time": "21:00",
     "end_time": "23:00",
     "match_time": "21:00~23:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -194,6 +204,7 @@
     "start_time": "14:00",
     "end_time": "16:00",
     "match_time": "14:00~16:00",
+    "time_band": "낮",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -212,6 +223,7 @@
     "start_time": "12:00",
     "end_time": "14:00",
     "match_time": "12:00~14:00",
+    "time_band": "낮",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -230,6 +242,7 @@
     "start_time": "08:00",
     "end_time": "10:00",
     "match_time": "08:00~10:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": true
   },
@@ -248,6 +261,7 @@
     "start_time": "14:00",
     "end_time": "16:00",
     "match_time": "14:00~16:00",
+    "time_band": "낮",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -266,6 +280,7 @@
     "start_time": "10:00",
     "end_time": "12:00",
     "match_time": "10:00~12:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -284,6 +299,7 @@
     "start_time": "15:00",
     "end_time": "17:00",
     "match_time": "15:00~17:00",
+    "time_band": "낮",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -302,6 +318,7 @@
     "start_time": "22:00",
     "end_time": "",
     "match_time": "22:00~",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -320,6 +337,7 @@
     "start_time": "08:00",
     "end_time": "10:00",
     "match_time": "08:00~10:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": true
   },
@@ -338,6 +356,7 @@
     "start_time": "13:00",
     "end_time": "16:00",
     "match_time": "13:00~16:00",
+    "time_band": "낮",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -356,6 +375,7 @@
     "start_time": "07:00",
     "end_time": "10:00",
     "match_time": "07:00~10:00",
+    "time_band": "오전",
     "intent": "기타",
     "is_closed": false
   },
@@ -374,6 +394,7 @@
     "start_time": "17:00",
     "end_time": "19:00",
     "match_time": "17:00~19:00",
+    "time_band": "낮",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -392,6 +413,7 @@
     "start_time": "",
     "end_time": "",
     "match_time": "",
+    "time_band": "",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -410,6 +432,7 @@
     "start_time": "20:00",
     "end_time": "22:00",
     "match_time": "20:00~22:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -428,6 +451,7 @@
     "start_time": "",
     "end_time": "",
     "match_time": "",
+    "time_band": "",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -446,6 +470,7 @@
     "start_time": "07:00",
     "end_time": "10:00",
     "match_time": "07:00~10:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -464,6 +489,7 @@
     "start_time": "18:00",
     "end_time": "20:00",
     "match_time": "18:00~20:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -482,6 +508,7 @@
     "start_time": "14:00",
     "end_time": "16:00",
     "match_time": "14:00~16:00",
+    "time_band": "낮",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -500,6 +527,7 @@
     "start_time": "21:00",
     "end_time": "23:00",
     "match_time": "21:00~23:00",
+    "time_band": "저녁",
     "intent": "양도",
     "is_closed": false
   },
@@ -518,6 +546,7 @@
     "start_time": "10:00",
     "end_time": "12:00",
     "match_time": "10:00~12:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -536,6 +565,7 @@
     "start_time": "19:00",
     "end_time": "21:00",
     "match_time": "19:00~21:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -554,6 +584,7 @@
     "start_time": "17:00",
     "end_time": "19:00",
     "match_time": "17:00~19:00",
+    "time_band": "낮",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -572,6 +603,7 @@
     "start_time": "18:00",
     "end_time": "20:00",
     "match_time": "18:00~20:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -590,6 +622,7 @@
     "start_time": "10:00",
     "end_time": "12:00",
     "match_time": "10:00~12:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -608,6 +641,7 @@
     "start_time": "",
     "end_time": "",
     "match_time": "",
+    "time_band": "",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -626,6 +660,7 @@
     "start_time": "18:00",
     "end_time": "20:00",
     "match_time": "18:00~20:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -644,6 +679,7 @@
     "start_time": "13:00",
     "end_time": "16:00",
     "match_time": "13:00~16:00",
+    "time_band": "낮",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -662,6 +698,7 @@
     "start_time": "21:00",
     "end_time": "23:00",
     "match_time": "21:00~23:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -680,6 +717,7 @@
     "start_time": "18:00",
     "end_time": "20:00",
     "match_time": "18:00~20:00",
+    "time_band": "저녁",
     "intent": "기타",
     "is_closed": false
   },
@@ -698,6 +736,7 @@
     "start_time": "12:00",
     "end_time": "14:00",
     "match_time": "12:00~14:00",
+    "time_band": "낮",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -716,6 +755,7 @@
     "start_time": "06:00",
     "end_time": "",
     "match_time": "06:00~",
+    "time_band": "오전",
     "intent": "기타",
     "is_closed": false
   },
@@ -734,6 +774,7 @@
     "start_time": "06:00",
     "end_time": "",
     "match_time": "06:00~",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": true
   },
@@ -752,6 +793,7 @@
     "start_time": "",
     "end_time": "",
     "match_time": "",
+    "time_band": "",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -770,6 +812,7 @@
     "start_time": "18:00",
     "end_time": "20:00",
     "match_time": "18:00~20:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -788,6 +831,7 @@
     "start_time": "",
     "end_time": "",
     "match_time": "",
+    "time_band": "",
     "intent": "초청원함",
     "is_closed": false
   },
@@ -806,6 +850,7 @@
     "start_time": "17:00",
     "end_time": "19:00",
     "match_time": "17:00~19:00",
+    "time_band": "낮",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -824,6 +869,7 @@
     "start_time": "13:00",
     "end_time": "16:00",
     "match_time": "13:00~16:00",
+    "time_band": "낮",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -842,6 +888,7 @@
     "start_time": "07:00",
     "end_time": "10:00",
     "match_time": "07:00~10:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -860,6 +907,7 @@
     "start_time": "18:00",
     "end_time": "20:00",
     "match_time": "18:00~20:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -878,6 +926,7 @@
     "start_time": "06:00",
     "end_time": "08:00",
     "match_time": "06:00~08:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -896,6 +945,7 @@
     "start_time": "",
     "end_time": "",
     "match_time": "",
+    "time_band": "",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -914,6 +964,7 @@
     "start_time": "14:00",
     "end_time": "16:00",
     "match_time": "14:00~16:00",
+    "time_band": "낮",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -932,6 +983,7 @@
     "start_time": "18:00",
     "end_time": "20:00",
     "match_time": "18:00~20:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -950,6 +1002,7 @@
     "start_time": "12:00",
     "end_time": "14:00",
     "match_time": "12:00~14:00",
+    "time_band": "낮",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -968,6 +1021,7 @@
     "start_time": "",
     "end_time": "",
     "match_time": "",
+    "time_band": "",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -986,6 +1040,7 @@
     "start_time": "",
     "end_time": "",
     "match_time": "",
+    "time_band": "",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1004,6 +1059,7 @@
     "start_time": "09:00",
     "end_time": "13:00",
     "match_time": "09:00~13:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1022,6 +1078,7 @@
     "start_time": "06:00",
     "end_time": "",
     "match_time": "06:00~",
+    "time_band": "오전",
     "intent": "기타",
     "is_closed": false
   },
@@ -1040,6 +1097,7 @@
     "start_time": "18:00",
     "end_time": "20:00",
     "match_time": "18:00~20:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1058,6 +1116,7 @@
     "start_time": "13:00",
     "end_time": "16:00",
     "match_time": "13:00~16:00",
+    "time_band": "낮",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1076,6 +1135,7 @@
     "start_time": "10:00",
     "end_time": "12:00",
     "match_time": "10:00~12:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1094,6 +1154,7 @@
     "start_time": "06:00",
     "end_time": "08:00",
     "match_time": "06:00~08:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1112,6 +1173,7 @@
     "start_time": "06:00",
     "end_time": "08:00",
     "match_time": "06:00~08:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1130,6 +1192,7 @@
     "start_time": "",
     "end_time": "",
     "match_time": "",
+    "time_band": "",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1148,6 +1211,7 @@
     "start_time": "11:00",
     "end_time": "13:00",
     "match_time": "11:00~13:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1166,6 +1230,7 @@
     "start_time": "18:00",
     "end_time": "20:00",
     "match_time": "18:00~20:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1184,6 +1249,7 @@
     "start_time": "07:00",
     "end_time": "10:00",
     "match_time": "07:00~10:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1202,6 +1268,7 @@
     "start_time": "07:00",
     "end_time": "10:00",
     "match_time": "07:00~10:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1220,6 +1287,7 @@
     "start_time": "20:00",
     "end_time": "22:00",
     "match_time": "20:00~22:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1238,6 +1306,7 @@
     "start_time": "10:00",
     "end_time": "12:00",
     "match_time": "10:00~12:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1256,6 +1325,7 @@
     "start_time": "08:00",
     "end_time": "11:00",
     "match_time": "08:00~11:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1274,6 +1344,7 @@
     "start_time": "06:00",
     "end_time": "08:00",
     "match_time": "06:00~08:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1292,6 +1363,7 @@
     "start_time": "07:00",
     "end_time": "11:00",
     "match_time": "07:00~11:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1310,6 +1382,7 @@
     "start_time": "20:00",
     "end_time": "22:00",
     "match_time": "20:00~22:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": true
   },
@@ -1328,6 +1401,7 @@
     "start_time": "09:00",
     "end_time": "11:00",
     "match_time": "09:00~11:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1346,6 +1420,7 @@
     "start_time": "14:00",
     "end_time": "16:00",
     "match_time": "14:00~16:00",
+    "time_band": "낮",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1364,6 +1439,7 @@
     "start_time": "06:00",
     "end_time": "08:00",
     "match_time": "06:00~08:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1382,6 +1458,7 @@
     "start_time": "18:00",
     "end_time": "20:00",
     "match_time": "18:00~20:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1400,6 +1477,7 @@
     "start_time": "",
     "end_time": "",
     "match_time": "",
+    "time_band": "",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1418,6 +1496,7 @@
     "start_time": "22:00",
     "end_time": "",
     "match_time": "22:00~",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1436,6 +1515,7 @@
     "start_time": "11:00",
     "end_time": "13:00",
     "match_time": "11:00~13:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1454,6 +1534,7 @@
     "start_time": "07:00",
     "end_time": "10:00",
     "match_time": "07:00~10:00",
+    "time_band": "오전",
     "intent": "기타",
     "is_closed": false
   },
@@ -1472,6 +1553,7 @@
     "start_time": "",
     "end_time": "",
     "match_time": "",
+    "time_band": "",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1490,6 +1572,7 @@
     "start_time": "",
     "end_time": "",
     "match_time": "",
+    "time_band": "",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1508,6 +1591,7 @@
     "start_time": "",
     "end_time": "",
     "match_time": "",
+    "time_band": "",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1526,6 +1610,7 @@
     "start_time": "18:00",
     "end_time": "20:00",
     "match_time": "18:00~20:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1544,6 +1629,7 @@
     "start_time": "10:00",
     "end_time": "12:00",
     "match_time": "10:00~12:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1562,6 +1648,7 @@
     "start_time": "13:00",
     "end_time": "16:00",
     "match_time": "13:00~16:00",
+    "time_band": "낮",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1580,6 +1667,7 @@
     "start_time": "21:00",
     "end_time": "23:00",
     "match_time": "21:00~23:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1598,6 +1686,7 @@
     "start_time": "08:00",
     "end_time": "10:00",
     "match_time": "08:00~10:00",
+    "time_band": "오전",
     "intent": "기타",
     "is_closed": false
   },
@@ -1616,6 +1705,7 @@
     "start_time": "14:00",
     "end_time": "16:00",
     "match_time": "14:00~16:00",
+    "time_band": "낮",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1634,6 +1724,7 @@
     "start_time": "10:00",
     "end_time": "12:00",
     "match_time": "10:00~12:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1652,6 +1743,7 @@
     "start_time": "18:00",
     "end_time": "20:00",
     "match_time": "18:00~20:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1670,6 +1762,7 @@
     "start_time": "10:00",
     "end_time": "12:00",
     "match_time": "10:00~12:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1688,6 +1781,7 @@
     "start_time": "21:00",
     "end_time": "23:00",
     "match_time": "21:00~23:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1706,6 +1800,7 @@
     "start_time": "06:00",
     "end_time": "08:00",
     "match_time": "06:00~08:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1724,6 +1819,7 @@
     "start_time": "14:00",
     "end_time": "16:00",
     "match_time": "14:00~16:00",
+    "time_band": "낮",
     "intent": "양도",
     "is_closed": false
   },
@@ -1742,6 +1838,7 @@
     "start_time": "10:00",
     "end_time": "12:00",
     "match_time": "10:00~12:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1760,6 +1857,7 @@
     "start_time": "10:00",
     "end_time": "12:00",
     "match_time": "10:00~12:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1778,6 +1876,7 @@
     "start_time": "08:00",
     "end_time": "10:00",
     "match_time": "08:00~10:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1796,6 +1895,7 @@
     "start_time": "13:00",
     "end_time": "16:00",
     "match_time": "13:00~16:00",
+    "time_band": "낮",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1814,6 +1914,7 @@
     "start_time": "14:00",
     "end_time": "16:00",
     "match_time": "14:00~16:00",
+    "time_band": "낮",
     "intent": "양도",
     "is_closed": false
   },
@@ -1832,6 +1933,7 @@
     "start_time": "",
     "end_time": "",
     "match_time": "",
+    "time_band": "",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1850,6 +1952,7 @@
     "start_time": "14:00",
     "end_time": "16:00",
     "match_time": "14:00~16:00",
+    "time_band": "낮",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1868,6 +1971,7 @@
     "start_time": "14:00",
     "end_time": "16:00",
     "match_time": "14:00~16:00",
+    "time_band": "낮",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1886,6 +1990,7 @@
     "start_time": "12:00",
     "end_time": "14:00",
     "match_time": "12:00~14:00",
+    "time_band": "낮",
     "intent": "기타",
     "is_closed": false
   },
@@ -1904,6 +2009,7 @@
     "start_time": "18:00",
     "end_time": "20:00",
     "match_time": "18:00~20:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1922,6 +2028,7 @@
     "start_time": "21:00",
     "end_time": "23:00",
     "match_time": "21:00~23:00",
+    "time_band": "저녁",
     "intent": "기타",
     "is_closed": false
   },
@@ -1940,6 +2047,7 @@
     "start_time": "11:00",
     "end_time": "13:00",
     "match_time": "11:00~13:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1958,6 +2066,7 @@
     "start_time": "10:00",
     "end_time": "12:00",
     "match_time": "10:00~12:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -1976,6 +2085,7 @@
     "start_time": "17:00",
     "end_time": "19:00",
     "match_time": "17:00~19:00",
+    "time_band": "낮",
     "intent": "기타",
     "is_closed": false
   },
@@ -1994,6 +2104,7 @@
     "start_time": "",
     "end_time": "",
     "match_time": "",
+    "time_band": "",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2012,6 +2123,7 @@
     "start_time": "18:00",
     "end_time": "20:00",
     "match_time": "18:00~20:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2030,6 +2142,7 @@
     "start_time": "18:00",
     "end_time": "20:00",
     "match_time": "18:00~20:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2048,6 +2161,7 @@
     "start_time": "21:00",
     "end_time": "23:00",
     "match_time": "21:00~23:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2066,6 +2180,7 @@
     "start_time": "13:00",
     "end_time": "16:00",
     "match_time": "13:00~16:00",
+    "time_band": "낮",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2084,6 +2199,7 @@
     "start_time": "22:00",
     "end_time": "",
     "match_time": "22:00~",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2102,6 +2218,7 @@
     "start_time": "",
     "end_time": "",
     "match_time": "",
+    "time_band": "",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2120,6 +2237,7 @@
     "start_time": "",
     "end_time": "",
     "match_time": "",
+    "time_band": "",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2138,6 +2256,7 @@
     "start_time": "",
     "end_time": "",
     "match_time": "",
+    "time_band": "",
     "intent": "초청원함",
     "is_closed": false
   },
@@ -2156,6 +2275,7 @@
     "start_time": "16:00",
     "end_time": "18:00",
     "match_time": "16:00~18:00",
+    "time_band": "낮",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2174,6 +2294,7 @@
     "start_time": "13:00",
     "end_time": "16:00",
     "match_time": "13:00~16:00",
+    "time_band": "낮",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2192,6 +2313,7 @@
     "start_time": "07:00",
     "end_time": "10:00",
     "match_time": "07:00~10:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2210,6 +2332,7 @@
     "start_time": "07:00",
     "end_time": "10:00",
     "match_time": "07:00~10:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2228,6 +2351,7 @@
     "start_time": "07:00",
     "end_time": "10:00",
     "match_time": "07:00~10:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2246,6 +2370,7 @@
     "start_time": "10:00",
     "end_time": "12:00",
     "match_time": "10:00~12:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2264,6 +2389,7 @@
     "start_time": "20:00",
     "end_time": "22:00",
     "match_time": "20:00~22:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": true
   },
@@ -2282,6 +2408,7 @@
     "start_time": "07:00",
     "end_time": "10:00",
     "match_time": "07:00~10:00",
+    "time_band": "오전",
     "intent": "기타",
     "is_closed": false
   },
@@ -2300,6 +2427,7 @@
     "start_time": "07:00",
     "end_time": "10:00",
     "match_time": "07:00~10:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2318,6 +2446,7 @@
     "start_time": "19:00",
     "end_time": "22:00",
     "match_time": "19:00~22:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2336,6 +2465,7 @@
     "start_time": "20:00",
     "end_time": "22:00",
     "match_time": "20:00~22:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2354,6 +2484,7 @@
     "start_time": "19:00",
     "end_time": "22:00",
     "match_time": "19:00~22:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2372,6 +2503,7 @@
     "start_time": "13:00",
     "end_time": "16:00",
     "match_time": "13:00~16:00",
+    "time_band": "낮",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2390,6 +2522,7 @@
     "start_time": "07:00",
     "end_time": "10:00",
     "match_time": "07:00~10:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2408,6 +2541,7 @@
     "start_time": "16:00",
     "end_time": "",
     "match_time": "16:00~",
+    "time_band": "낮",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2426,6 +2560,7 @@
     "start_time": "18:00",
     "end_time": "20:00",
     "match_time": "18:00~20:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2444,6 +2579,7 @@
     "start_time": "19:00",
     "end_time": "22:00",
     "match_time": "19:00~22:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2462,6 +2598,7 @@
     "start_time": "19:00",
     "end_time": "22:00",
     "match_time": "19:00~22:00",
+    "time_band": "저녁",
     "intent": "기타",
     "is_closed": false
   },
@@ -2480,6 +2617,7 @@
     "start_time": "06:00",
     "end_time": "",
     "match_time": "06:00~",
+    "time_band": "오전",
     "intent": "기타",
     "is_closed": false
   },
@@ -2498,6 +2636,7 @@
     "start_time": "07:00",
     "end_time": "10:00",
     "match_time": "07:00~10:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2516,6 +2655,7 @@
     "start_time": "10:00",
     "end_time": "12:00",
     "match_time": "10:00~12:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2534,6 +2674,7 @@
     "start_time": "20:00",
     "end_time": "22:00",
     "match_time": "20:00~22:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2552,6 +2693,7 @@
     "start_time": "19:00",
     "end_time": "22:00",
     "match_time": "19:00~22:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2570,6 +2712,7 @@
     "start_time": "",
     "end_time": "",
     "match_time": "",
+    "time_band": "",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2588,6 +2731,7 @@
     "start_time": "08:00",
     "end_time": "10:00",
     "match_time": "08:00~10:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2606,6 +2750,7 @@
     "start_time": "20:00",
     "end_time": "23:00",
     "match_time": "20:00~23:00",
+    "time_band": "저녁",
     "intent": "기타",
     "is_closed": false
   },
@@ -2624,6 +2769,7 @@
     "start_time": "08:00",
     "end_time": "11:00",
     "match_time": "08:00~11:00",
+    "time_band": "오전",
     "intent": "기타",
     "is_closed": false
   },
@@ -2642,6 +2788,7 @@
     "start_time": "",
     "end_time": "",
     "match_time": "",
+    "time_band": "",
     "intent": "기타",
     "is_closed": true
   },
@@ -2660,6 +2807,7 @@
     "start_time": "06:00",
     "end_time": "",
     "match_time": "06:00~",
+    "time_band": "오전",
     "intent": "기타",
     "is_closed": false
   },
@@ -2678,6 +2826,7 @@
     "start_time": "08:00",
     "end_time": "10:00",
     "match_time": "08:00~10:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2696,6 +2845,7 @@
     "start_time": "19:00",
     "end_time": "22:00",
     "match_time": "19:00~22:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2714,6 +2864,7 @@
     "start_time": "11:00",
     "end_time": "13:00",
     "match_time": "11:00~13:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2732,6 +2883,7 @@
     "start_time": "07:00",
     "end_time": "10:00",
     "match_time": "07:00~10:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2750,6 +2902,7 @@
     "start_time": "07:00",
     "end_time": "10:00",
     "match_time": "07:00~10:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2768,6 +2921,7 @@
     "start_time": "19:00",
     "end_time": "",
     "match_time": "19:00~",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2786,6 +2940,7 @@
     "start_time": "",
     "end_time": "",
     "match_time": "",
+    "time_band": "",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2804,6 +2959,7 @@
     "start_time": "20:00",
     "end_time": "22:00",
     "match_time": "20:00~22:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": true
   },
@@ -2822,6 +2978,7 @@
     "start_time": "19:00",
     "end_time": "22:00",
     "match_time": "19:00~22:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2840,6 +2997,7 @@
     "start_time": "07:00",
     "end_time": "10:00",
     "match_time": "07:00~10:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2858,6 +3016,7 @@
     "start_time": "19:00",
     "end_time": "22:00",
     "match_time": "19:00~22:00",
+    "time_band": "저녁",
     "intent": "기타",
     "is_closed": false
   },
@@ -2876,6 +3035,7 @@
     "start_time": "20:00",
     "end_time": "22:15",
     "match_time": "20:00~22:15",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2894,6 +3054,7 @@
     "start_time": "11:00",
     "end_time": "13:00",
     "match_time": "11:00~13:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2912,6 +3073,7 @@
     "start_time": "20:00",
     "end_time": "22:00",
     "match_time": "20:00~22:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2930,6 +3092,7 @@
     "start_time": "07:00",
     "end_time": "10:00",
     "match_time": "07:00~10:00",
+    "time_band": "오전",
     "intent": "기타",
     "is_closed": false
   },
@@ -2948,6 +3111,7 @@
     "start_time": "13:00",
     "end_time": "16:00",
     "match_time": "13:00~16:00",
+    "time_band": "낮",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2966,6 +3130,7 @@
     "start_time": "12:00",
     "end_time": "14:00",
     "match_time": "12:00~14:00",
+    "time_band": "낮",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -2984,6 +3149,7 @@
     "start_time": "06:00",
     "end_time": "08:00",
     "match_time": "06:00~08:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -3002,6 +3168,7 @@
     "start_time": "19:00",
     "end_time": "22:00",
     "match_time": "19:00~22:00",
+    "time_band": "저녁",
     "intent": "초청원함",
     "is_closed": false
   },
@@ -3020,6 +3187,7 @@
     "start_time": "19:00",
     "end_time": "22:00",
     "match_time": "19:00~22:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -3038,6 +3206,7 @@
     "start_time": "08:00",
     "end_time": "10:00",
     "match_time": "08:00~10:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -3056,6 +3225,7 @@
     "start_time": "20:00",
     "end_time": "22:00",
     "match_time": "20:00~22:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -3074,6 +3244,7 @@
     "start_time": "18:00",
     "end_time": "20:00",
     "match_time": "18:00~20:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -3092,6 +3263,7 @@
     "start_time": "11:00",
     "end_time": "",
     "match_time": "11:00~",
+    "time_band": "오전",
     "intent": "기타",
     "is_closed": false
   },
@@ -3110,6 +3282,7 @@
     "start_time": "",
     "end_time": "",
     "match_time": "",
+    "time_band": "",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -3128,6 +3301,7 @@
     "start_time": "09:30",
     "end_time": "12:00",
     "match_time": "09:30~12:00",
+    "time_band": "오전",
     "intent": "기타",
     "is_closed": false
   },
@@ -3146,6 +3320,7 @@
     "start_time": "14:00",
     "end_time": "16:00",
     "match_time": "14:00~16:00",
+    "time_band": "낮",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -3164,6 +3339,7 @@
     "start_time": "11:00",
     "end_time": "14:00",
     "match_time": "11:00~14:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -3182,6 +3358,7 @@
     "start_time": "10:00",
     "end_time": "13:00",
     "match_time": "10:00~13:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -3200,6 +3377,7 @@
     "start_time": "20:00",
     "end_time": "23:00",
     "match_time": "20:00~23:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -3218,6 +3396,7 @@
     "start_time": "19:00",
     "end_time": "22:00",
     "match_time": "19:00~22:00",
+    "time_band": "저녁",
     "intent": "양도",
     "is_closed": false
   },
@@ -3236,6 +3415,7 @@
     "start_time": "20:00",
     "end_time": "22:00",
     "match_time": "20:00~22:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -3254,6 +3434,7 @@
     "start_time": "20:00",
     "end_time": "22:00",
     "match_time": "20:00~22:00",
+    "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -3272,6 +3453,7 @@
     "start_time": "06:00",
     "end_time": "10:00",
     "match_time": "06:00~10:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -3290,6 +3472,7 @@
     "start_time": "11:00",
     "end_time": "13:00",
     "match_time": "11:00~13:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -3308,6 +3491,7 @@
     "start_time": "14:00",
     "end_time": "16:00",
     "match_time": "14:00~16:00",
+    "time_band": "낮",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -3326,6 +3510,7 @@
     "start_time": "10:00",
     "end_time": "12:00",
     "match_time": "10:00~12:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -3344,6 +3529,7 @@
     "start_time": "10:00",
     "end_time": "13:00",
     "match_time": "10:00~13:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   },
@@ -3362,6 +3548,7 @@
     "start_time": "10:00",
     "end_time": "13:00",
     "match_time": "10:00~13:00",
+    "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false
   }
