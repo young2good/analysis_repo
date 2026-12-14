@@ -10,7 +10,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import parsing  # noqa: E402
+from parsing.config import TIME_BANDS  # noqa: E402
 from parsing.datetime_parse import (  # noqa: E402
+    classify_time_band,
     extract_date,
     extract_time,
     extract_time_range,
@@ -141,6 +143,36 @@ class FormatTest(unittest.TestCase):
         self.assertEqual(extract_time("상대팀 구합니다"), "")
 
 
+class TimeBandTest(unittest.TestCase):
+    def test_boundaries(self):
+        # 오전: 11시 시작까지, 낮: 17시 시작까지, 그 이후는 저녁
+        cases = {
+            "00:00": "오전", "06:00": "오전", "11:00": "오전", "11:59": "오전",
+            "12:00": "낮", "13:30": "낮", "17:00": "낮", "17:59": "낮",
+            "18:00": "저녁", "20:00": "저녁", "23:00": "저녁",
+        }
+        for start, band in cases.items():
+            self.assertEqual(classify_time_band(start), band, start)
+
+    def test_unknown_start_has_no_band(self):
+        self.assertEqual(classify_time_band(""), "")
+
+    def test_band_uses_start_time_only(self):
+        # 11시에 시작해 낮까지 이어져도 시작 기준으로 오전, 17시 시작은 낮
+        band = lambda title: classify_time_band(extract_time_range(title)[0])  # noqa: E731
+        self.assertEqual(band("12/6 11시-13시 초청"), "오전")
+        self.assertEqual(band("12월 13일 오후5시-7시 초청"), "낮")
+        self.assertEqual(band("12월 6일 (일) 19~22시 매치"), "저녁")
+        self.assertEqual(band("12월 6일 일요일 오후2시~4시"), "낮")
+
+    def test_config_is_well_formed(self):
+        uppers = [upper for _, upper in TIME_BANDS]
+        self.assertEqual(uppers, sorted(uppers))
+        self.assertEqual(uppers[-1], 24)  # 하루 전체를 덮는다
+        for hour in range(24):
+            self.assertTrue(classify_time_band(f"{hour:02d}:00"), hour)
+
+
 class EnrichTest(unittest.TestCase):
     def test_enrich_fills_normalized_fields(self):
         posts = parsing.enrich([
@@ -149,12 +181,12 @@ class EnrichTest(unittest.TestCase):
         ])
         a, b = posts
         self.assertEqual(
-            (a["match_date"], a["start_time"], a["end_time"], a["match_time"]),
-            ("2027-01-03", "20:00", "22:00", "20:00~22:00"),
+            (a["match_date"], a["start_time"], a["end_time"], a["match_time"], a["time_band"]),
+            ("2027-01-03", "20:00", "22:00", "20:00~22:00", "저녁"),
         )
         self.assertEqual(
-            (b["match_date"], b["start_time"], b["end_time"], b["match_time"]),
-            ("", "", "", ""),
+            (b["match_date"], b["start_time"], b["end_time"], b["match_time"], b["time_band"]),
+            ("", "", "", "", ""),
         )
 
 

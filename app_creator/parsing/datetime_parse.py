@@ -10,9 +10,12 @@ parse_posts.py 파이프라인에서 사용한다. 출력 형식:
       오전/오후 표기가 없는 시각 중 1~5시는 오후로 본다 ("2~4시" → 14:00~16:00).
       6~11시는 오전, 12시 이후는 적힌 그대로다.
   - 표시용: "20:00~23:00", 종료를 모르면 "20:00~", 시간을 모르면 "".
+  - 시간대: 시작 시각 기준 "오전"/"낮"/"저녁", 시작 시간을 모르면 "". 구간은 config.TIME_BANDS.
 """
 import re
 from datetime import date
+
+from .config import TIME_BANDS
 
 # ── 날짜 ────────────────────────────────────────
 # 연도가 있는 표기: 2026.12.13 / 26.12.17
@@ -174,3 +177,17 @@ def format_time_range(start: str, end: str) -> str:
 def extract_time(title: str) -> str:
     """제목에서 표시용 시간 문자열을 만든다."""
     return format_time_range(*extract_time_range(title))
+
+
+def classify_time_band(start_time: str) -> str:
+    """시작 시각("HH:MM")이 속한 시간대 이름("오전"/"낮"/"저녁"). 시작 시간을 모르면 "".
+
+    구간은 config.TIME_BANDS 한 곳에서 정의한다. 종료 시각이 아니라 시작 시각만 본다.
+    """
+    if not start_time:
+        return ""
+    hour = int(start_time[:2])
+    for name, upper in TIME_BANDS:
+        if hour < upper:
+            return name
+    return TIME_BANDS[-1][0]
