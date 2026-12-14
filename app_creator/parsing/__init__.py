@@ -8,7 +8,7 @@
 enrich(posts) 하나로 전체 파싱을 적용한다.
 """
 from .venue import apply_mapping
-from .datetime_parse import extract_date, extract_time
+from .datetime_parse import classify_time_band, extract_date, extract_time_range, format_time_range
 from .intent import classify_intent, detect_closed
 
 
@@ -16,12 +16,17 @@ def enrich(posts):
     """posts 각 항목에 파생 필드를 채워 반환한다.
 
     추가 필드: venue_candidate, std_name, city, sido, gu,
-              match_date, match_time, intent, is_closed
+              match_date("YYYY-MM-DD", 모르면 ""),
+              start_time / end_time("HH:MM" 24시간제, 모르면 ""), match_time(표시용 "20:00~23:00"),
+              time_band("오전"/"낮"/"저녁", 시작 시간을 모르면 ""),
+              intent, is_closed
     """
     posts = apply_mapping(posts)
     for p in posts:
-        p["match_date"] = extract_date(p["title"])
-        p["match_time"] = extract_time(p["title"])
+        p["match_date"] = extract_date(p["title"], p.get("created", ""))
+        p["start_time"], p["end_time"] = extract_time_range(p["title"])
+        p["match_time"] = format_time_range(p["start_time"], p["end_time"])
+        p["time_band"] = classify_time_band(p["start_time"])
         p["intent"] = classify_intent(p["title"])
         p["is_closed"] = detect_closed(p["title"])
     return posts

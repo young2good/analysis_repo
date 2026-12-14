@@ -1,0 +1,194 @@
+"""parsing/datetime_parse.py 날짜·시간 정규화 테스트.
+
+app_creator 폴더에서 실행한다:
+    python -m unittest discover -s tests -v
+"""
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import parsing  # noqa: E402
+from parsing.config import TIME_BANDS  # noqa: E402
+from parsing.datetime_parse import (  # noqa: E402
+    classify_time_band,
+    extract_date,
+    extract_time,
+    extract_time_range,
+    format_time_range,
+)
+
+
+class DateTest(unittest.TestCase):
+    def test_korean_month_day(self):
+        self.assertEqual(extract_date("12월 13일 일요일 초청", "2026-12-09"), "2026-12-13")
+
+    def test_slash_and_dot(self):
+        self.assertEqual(extract_date("12/06(일) 11시-13시 초청", "2026-11-27"), "2026-12-06")
+        self.assertEqual(extract_date("12.13 매칭 초청합니다(16-18)", "2026-12-09"), "2026-12-13")
+
+    def test_year_rolls_over_to_next_year(self):
+        # 12월 말에 올라온 "1/3" 글은 다음 해
+        self.assertEqual(extract_date("1/3 일 20-22 초청", "2026-12-28"), "2027-01-03")
+
+    def test_year_rolls_back_to_previous_year(self):
+        # 1월 초에 올라온 "12/30" 글은 전년도
+        self.assertEqual(extract_date("12/30 마감 매치", "2027-01-02"), "2026-12-30")
+
+    def test_same_year_when_nearby(self):
+        self.assertEqual(extract_date("12/6 일 18-20 김포", "2026-12-04"), "2026-12-06")
+
+    def test_month_only_is_unknown(self):
+        self.assertEqual(extract_date("12월 토요일 오전 남양주 체육관 초청", "2026-11-30"), "")
+        self.assertEqual(extract_date("*12월 평일야간/토요일오전*인천 매치모집", "2026-12-03"), "")
+
+    def test_full_date_with_year(self):
+        # 연도가 적혀 있으면 게시일과 무관하게 그대로 쓴다
+        self.assertEqual(extract_date("26.12.17(목)/19:00~22:00/조리체육공원", "2026-12-03"), "2026-12-17")
+        self.assertEqual(extract_date("2026.11.28(토)/오전 06:00~10:00", "2026-11-26"), "2026-11-28")
+        self.assertEqual(extract_date("2026.11.29.(일) 17시-19시_진건", "2026-11-26"), "2026-11-29")
+
+    def test_date_list_uses_first_date(self):
+        self.assertEqual(extract_date("2026.12.13, 20(일) 오전 8~11시 남양주", "2026-12-09"), "2026-12-13")
+
+    def test_dotted_day_list_is_unknown(self):
+        # 날짜 나열("13.20.27일", "6.13.20.27일")을 6/13 같은 날짜로 잘못 읽지 않는다
+        self.assertEqual(extract_date("12월 매주 일요일 13~16시 초청합니다 (13.20.27일)", "2026-12-02"), "")
+        self.assertEqual(extract_date("12월 매주 일요일 13~16시 초청합니다 (6.13.20.27일)", "2026-11-30"), "")
+
+    def test_impossible_date_is_unknown(self):
+        self.assertEqual(extract_date("2/30 일 초청", "2026-02-01"), "")
+
+    def test_no_date(self):
+        self.assertEqual(extract_date("이번주 상대팀 구합니다~", "2026-12-09"), "")
+
+    def test_year_unknown_without_created(self):
+        self.assertEqual(extract_date("12/6 일 18-20", ""), "")
+
+
+class TimeRangeTest(unittest.TestCase):
+    def check(self, title, start, end):
+        self.assertEqual(extract_time_range(title), (start, end), title)
+
+    def test_colon_range(self):
+        self.check("12월 일요일 18:00-20:00 하남보조구장", "18:00", "20:00")
+        self.check("26.12.17(목)/19:00~22:00/조리체육공원", "19:00", "22:00")
+        self.check("2026.11.28(토)/오전 06:00~10:00/파주", "06:00", "10:00")
+
+    def test_hour_range_with_si(self):
+        self.check("12/06(일) 11시-13시 초청", "11:00", "13:00")
+        self.check("2026.12.13(일) 13시~16시_고양 백석구장", "13:00", "16:00")
+
+    def test_hour_range_trailing_si(self):
+        self.check("12/26 토 7-10시 별무리", "07:00", "10:00")
+        self.check("12월 6일 (일) 19~22시 매치", "19:00", "22:00")
+
+    def test_bare_hour_range(self):
+        self.check("12/6 일 18-20 김포 신곡축구장", "18:00", "20:00")
+        self.check("12월 12일(토) 오전 06-08 용마폭포공원", "06:00", "08:00")
+        self.check("12.13 매칭 초청합니다(16-18)", "16:00", "18:00")
+
+    def test_am_pm(self):
+        self.check("2026.12.13, 20(일) 오전 8~11시 남양주", "08:00", "11:00")
+        self.check("12월 6일 일요일 오후2시~4시 하남 감일동", "14:00", "16:00")
+        self.check("구리왕숙 12월13일 오후5시-7시 초청", "17:00", "19:00")
+
+    def test_24h_with_pm_marker_is_not_shifted_twice(self):
+        self.check("6일일요일오후14시16시하남종합운동장", "14:00", "16:00")
+
+    def test_adjacent_hours_without_separator(self):
+        self.check("12월19일 토요일 오전10시12시 김포걸포공원", "10:00", "12:00")
+        self.check("12월 13일 일요일 20시22시 신곡축구장", "20:00", "22:00")
+
+    def test_minutes(self):
+        self.check("고양)3일 목 20-22시15분 9대9 무료 초청", "20:00", "22:15")
+
+    def test_no_marker_small_hours_are_afternoon(self):
+        self.check("12/13 구리 5~7시 초청", "17:00", "19:00")
+        self.check("12/13 구리 2~4시 초청", "14:00", "16:00")
+
+    def test_no_marker_morning_hours_stay_morning(self):
+        self.check("12/13 6~8시 초청", "06:00", "08:00")
+        self.check("12/13 7~10시 초청", "07:00", "10:00")
+
+    def test_end_midnight(self):
+        self.check("12/13 22~24시 초청", "22:00", "24:00")
+
+    def test_end_crossing_noon(self):
+        self.check("12/13 오전 11~1시 초청", "11:00", "13:00")
+
+    def test_single_time_is_start_only(self):
+        self.check("12월30일 20시 충장근린공원", "20:00", "")
+        self.check("12/1 19:00 운정건강공원 매칭팀 구합니다", "19:00", "")
+        self.check("(마감)26.12.12(토) 오전6시 다산체육공원", "06:00", "")
+
+    def test_unknown_time(self):
+        self.check("12월 27일 상대팀 구합니다~!", "", "")
+        self.check("이번주 상대팀 구합니다~", "", "")
+
+    def test_duration_is_not_a_time(self):
+        self.check("12/13 2시간 경기 상대팀 구합니다", "", "")
+
+
+class FormatTest(unittest.TestCase):
+    def test_format(self):
+        self.assertEqual(format_time_range("20:00", "23:00"), "20:00~23:00")
+        self.assertEqual(format_time_range("20:00", ""), "20:00~")
+        self.assertEqual(format_time_range("", ""), "")
+
+    def test_extract_time_display(self):
+        self.assertEqual(extract_time("12/6 일 18-20 김포"), "18:00~20:00")
+        self.assertEqual(extract_time("12월30일 20시 충장근린공원"), "20:00~")
+        self.assertEqual(extract_time("상대팀 구합니다"), "")
+
+
+class TimeBandTest(unittest.TestCase):
+    def test_boundaries(self):
+        # 오전: 11시 시작까지, 낮: 17시 시작까지, 그 이후는 저녁
+        cases = {
+            "00:00": "오전", "06:00": "오전", "11:00": "오전", "11:59": "오전",
+            "12:00": "낮", "13:30": "낮", "17:00": "낮", "17:59": "낮",
+            "18:00": "저녁", "20:00": "저녁", "23:00": "저녁",
+        }
+        for start, band in cases.items():
+            self.assertEqual(classify_time_band(start), band, start)
+
+    def test_unknown_start_has_no_band(self):
+        self.assertEqual(classify_time_band(""), "")
+
+    def test_band_uses_start_time_only(self):
+        # 11시에 시작해 낮까지 이어져도 시작 기준으로 오전, 17시 시작은 낮
+        band = lambda title: classify_time_band(extract_time_range(title)[0])  # noqa: E731
+        self.assertEqual(band("12/6 11시-13시 초청"), "오전")
+        self.assertEqual(band("12월 13일 오후5시-7시 초청"), "낮")
+        self.assertEqual(band("12월 6일 (일) 19~22시 매치"), "저녁")
+        self.assertEqual(band("12월 6일 일요일 오후2시~4시"), "낮")
+
+    def test_config_is_well_formed(self):
+        uppers = [upper for _, upper in TIME_BANDS]
+        self.assertEqual(uppers, sorted(uppers))
+        self.assertEqual(uppers[-1], 24)  # 하루 전체를 덮는다
+        for hour in range(24):
+            self.assertTrue(classify_time_band(f"{hour:02d}:00"), hour)
+
+
+class EnrichTest(unittest.TestCase):
+    def test_enrich_fills_normalized_fields(self):
+        posts = parsing.enrich([
+            {"title": "1/3 일 20-22 파주 탄현체육공원 초청합니다", "created": "2026-12-28"},
+            {"title": "12월 토요일 오전 상대팀 구합니다", "created": "2026-11-30"},
+        ])
+        a, b = posts
+        self.assertEqual(
+            (a["match_date"], a["start_time"], a["end_time"], a["match_time"], a["time_band"]),
+            ("2027-01-03", "20:00", "22:00", "20:00~22:00", "저녁"),
+        )
+        self.assertEqual(
+            (b["match_date"], b["start_time"], b["end_time"], b["match_time"], b["time_band"]),
+            ("", "", "", "", ""),
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
