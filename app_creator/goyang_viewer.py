@@ -27,12 +27,11 @@ GEOJSON_URL = (
 CATEGORICAL_SLOTS = 8
 
 
-def parse_match_date(md, created) -> date | None:
-    """'M/D' 문자열을 게시일(created) 연도 기준 date로 변환. 실패 시 None."""
+def parse_match_date(md) -> date | None:
+    """파싱된 'YYYY-MM-DD' 문자열을 date로 변환. 비었거나 형식이 다르면 None."""
     try:
-        m, d = str(md).split("/")
-        return date(int(str(created)[:4]), int(m), int(d))
-    except (ValueError, AttributeError):
+        return date.fromisoformat(str(md))
+    except ValueError:
         return None
 
 
@@ -377,7 +376,8 @@ def build_match_list(df: pd.DataFrame, ordered_intents: list, today: date) -> st
     df = df.copy()
     df["_grp"] = df["match_dt"].apply(lambda d: d if isinstance(d, date) else None)
     df["_ord"] = df["_grp"].apply(lambda d: d if d else date.max)
-    df = df.sort_values(["_ord", "시간"])
+    df["_tord"] = df["start_time"].replace("", "99:99")  # 시간 미정은 같은 날짜 안에서 마지막
+    df = df.sort_values(["_ord", "_tord"])
 
     html = ""
     for grp_dt, grp in df.groupby("_grp", dropna=False, sort=False):
@@ -469,7 +469,8 @@ df["경기일자"] = df["match_date"]
 df["시간"]     = df["match_time"]
 df["_dnum"]   = pd.to_numeric(df["dataid"], errors="coerce").fillna(-1)
 df = df.sort_values(["created", "_dnum"], ascending=False).reset_index(drop=True)
-df["match_dt"] = [parse_match_date(md, cr) for md, cr in zip(df["경기일자"], df["created"])]
+df["match_dt"] = [parse_match_date(md) for md in df["경기일자"]]
+df["start_time"] = df["start_time"].fillna("")
 all_intents = sorted(df["intent"].dropna().unique().tolist())
 
 
@@ -723,10 +724,7 @@ if not view.empty:
     if exclude_closed:
         view = view[~view["is_closed"]]
     if only_evening:
-        def _start_hour(t):
-            m = re.search(r"\d{1,2}", str(t))
-            return int(m.group()) if m else -1
-        view = view[view["시간"].map(_start_hour) >= 19]
+        view = view[view["start_time"] >= "19:00"]  # 시작 시간이 없으면 "" 이라 제외된다
 
 if view_mode == "필터보기" and not view.empty:
     if selected_dates is not None:
