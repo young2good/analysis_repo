@@ -18,6 +18,9 @@ import streamlit as st
 
 BASE_DIR = Path(__file__).parent
 POSTS_JSON = BASE_DIR / "posts_temp.json"
+# posts_temp.json은 크롤링·파싱 산출물이라 git에서 추적하지 않는다(.gitignore).
+# 아직 만들어지지 않았을 때(처음 clone한 경우 등)에는 저장소의 포맷 샘플을 대신 읽는다.
+SAMPLE_JSON = BASE_DIR / "posts_sample.json"
 GEOJSON_URL = (
     "https://raw.githubusercontent.com/southkorea/southkorea-maps"
     "/master/kostat/2013/json/skorea_municipalities_geo_simple.json"
@@ -465,10 +468,14 @@ if update_clicked:
             st.error(f"{e}")
 
 if POSTS_JSON.exists():
+    data_path = POSTS_JSON
     mtime = datetime.fromtimestamp(POSTS_JSON.stat().st_mtime)
     mtime_slot.caption(f"마지막 업데이트: {mtime:%Y-%m-%d %H:%M}")
+else:
+    data_path = SAMPLE_JSON
+    mtime_slot.caption("샘플 데이터입니다. 업데이트를 누르면 최신 글로 바뀝니다.")
 
-with open(POSTS_JSON, encoding="utf-8") as f:
+with open(data_path, encoding="utf-8") as f:
     posts = json.load(f)
 
 df = pd.DataFrame(posts)

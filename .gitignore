@@ -5,5 +5,7 @@ app_creator/__pycache__/
 *.pyc
 app_creator/myenv/
 
-# 크롤링 중간 산출물 (parse_posts.py로 재생성)
+# 크롤링·파싱 산출물 (crawl_posts.py → parse_posts.py로 재생성)
+# 포맷 예시는 추적되는 app_creator/posts_sample.json 참고
 app_creator/posts_raw.json
+app_creator/posts_temp.json
