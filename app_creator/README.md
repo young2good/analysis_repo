@@ -4,6 +4,14 @@
 
 데이터 파이프라인: `crawl_posts.py`(크롤링) → `parse_posts.py`(파싱) → `posts_temp.json` → `goyang_viewer.py`(뷰어)
 
+| 파일 | git 추적 | 설명 |
+|---|---|---|
+| `posts_raw.json` | 아니오 (`.gitignore`) | 크롤링 원본. `crawl_posts.py`가 만든다 |
+| `posts_temp.json` | 아니오 (`.gitignore`) | 파싱 결과이자 뷰어가 읽는 데이터. `parse_posts.py`가 만든다 |
+| `posts_sample.json` | 예 | 데이터 포맷 예시(게시판당 최신 5건 + 고양시 글 일부). 글 필드가 바뀔 때만 갱신한다 |
+
+저장소를 처음 받아 `posts_temp.json`이 아직 없으면 뷰어는 `posts_sample.json`을 대신 보여 준다. "데이터 업데이트"를 누르면 크롤링과 파싱이 실행되어 `posts_temp.json`이 만들어진다. 글의 필드가 바뀌면 샘플도 새 포맷으로 다시 만들어 커밋한다.
+
 ## 로컬 실행
 
 저장소 루트(`analysis_repo`)에서 실행한다. 의존성은 루트의 `requirements.txt`를 사용한다.
@@ -12,6 +20,22 @@
 pip install -r requirements.txt
 streamlit run app_creator/goyang_viewer.py
 ```
+
+## 크롤링 소스 관리
+
+수집 대상 카페·게시판은 `crawlers/boards.py` 한 곳에서 정한다. 현재 두 카페를 수집한다.
+
+| 플랫폼 | 카페 | 수집 게시판 |
+|---|---|---|
+| 다음 카페 `daum_cafe` | 서경축구클럽 (`skfootball`) | 축구매치 — 서울북부·서울남부·경기북부·경기남부·인천부천 × 주말·평일 (10개), 구장 양도 — 서울·경기&인천 (2개) |
+| 네이버 카페 `naver_cafe` | 모두의 풋살축구 (`haha999`) | [축구] 매칭모집 — 서울동부·서울서부·경기 시군구 묶음 7곳·인천 (10개), 축구장 양도양수 (1개) |
+
+- 게시판 추가·제거: `boards.py`에 한 줄을 더하거나 뺀다. 코드 수정은 필요 없다. 게시판 id 찾는 법과 검토한 후보(측정한 글 수 포함)는 `boards.py` 안에 적어 두었다.
+- 새 카페 추가: 다음·네이버 카페면 `boards.py`에 카페 항목을 추가한다. 다른 플랫폼이면 `crawlers/`에 모듈을 만들고 `fetch_page`를 구현해 `crawl_posts.py`의 `CRAWLERS`에 등록한다 (`crawlers/__init__.py` 참고).
+- 글 식별: `(source, cafe, board_id, dataid)`. 다음 카페의 `dataid`는 게시판마다 따로 증가하므로 `dataid`만으로는 글을 구별할 수 없다.
+- `--max-pages`는 게시판 "하나당" 상한이다. 상한에 걸려 요청 기간이 잘리면 게시판별로 `⚠` 경고가 출력된다.
+- **현재는 테스트용으로 게시판당 1페이지(최신 20글)만 수집한다.** 운영값(40페이지, 전체 수집에 약 4분)은 `crawl_posts.py`의 `MAX_PAGES`와 `goyang_viewer.py`의 `crawl_pages`에 주석으로 남아 있다. 운영 전환 시 두 곳을 함께 되돌린다.
+- 테스트: `python -m unittest discover -s tests -v` (네트워크 없이 실행된다)
 
 ## 장소 사전 관리
 
