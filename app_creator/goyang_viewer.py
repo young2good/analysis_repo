@@ -18,6 +18,9 @@ import streamlit as st
 
 BASE_DIR = Path(__file__).parent
 POSTS_JSON = BASE_DIR / "posts_temp.json"
+# posts_temp.json은 크롤링·파싱 산출물이라 git에서 추적하지 않는다(.gitignore).
+# 아직 만들어지지 않았을 때(처음 clone한 경우 등)에는 저장소의 포맷 샘플을 대신 읽는다.
+SAMPLE_JSON = BASE_DIR / "posts_sample.json"
 GEOJSON_URL = (
     "https://raw.githubusercontent.com/southkorea/southkorea-maps"
     "/master/kostat/2013/json/skorea_municipalities_geo_simple.json"
@@ -439,8 +442,15 @@ with col_mtime:
 crawl_to = today
 
 if update_clicked:
-    # 오래된 기간일수록 목록 페이지를 더 내려가야 함 — 하루 약 0.5페이지로 추정 + 여유분
-    crawl_pages = max(15, (today - crawl_from).days // 2 + 15)
+    # 게시판 "하나당" 최대 페이지 수. 현재는 테스트 중이라 crawl_posts.py의 MAX_PAGES와 같게 1페이지만 수집한다.
+    # 운영 전환 시 아래 테스트값을 지우고 운영값을 풀 것 (crawl_posts.py의 MAX_PAGES 주석도 함께 되돌린다).
+    #
+    # [운영값] 실제 종료는 작성일 조기 종료가 맡고 이 값은 안전장치다.
+    #   글이 가장 많은 게시판이 하루 약 1.6페이지(2026-12 측정)라서 하루 2페이지 + 여유분으로 잡는다.
+    # crawl_pages = max(40, (today - crawl_from).days * 2 + 10)
+    #
+    # [테스트값] 수집 시작일과 관계없이 게시판당 최신 20글만 수집한다.
+    crawl_pages = 1
     with st.status("데이터 업데이트 중...", expanded=True) as status:
         try:
             st.write(f"1/2 크롤링 중... (작성일 {crawl_from} ~ {crawl_to})")
@@ -458,10 +468,14 @@ if update_clicked:
             st.error(f"{e}")
 
 if POSTS_JSON.exists():
+    data_path = POSTS_JSON
     mtime = datetime.fromtimestamp(POSTS_JSON.stat().st_mtime)
     mtime_slot.caption(f"마지막 업데이트: {mtime:%Y-%m-%d %H:%M}")
+else:
+    data_path = SAMPLE_JSON
+    mtime_slot.caption("샘플 데이터입니다. 업데이트를 누르면 최신 글로 바뀝니다.")
 
-with open(POSTS_JSON, encoding="utf-8") as f:
+with open(data_path, encoding="utf-8") as f:
     posts = json.load(f)
 
 df = pd.DataFrame(posts)
