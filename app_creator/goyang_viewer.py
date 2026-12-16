@@ -467,16 +467,18 @@ if update_clicked:
             status.update(label="업데이트 실패 — 기존 데이터로 표시합니다", state="error")
             st.error(f"{e}")
 
-if POSTS_JSON.exists():
-    data_path = POSTS_JSON
-    mtime = datetime.fromtimestamp(POSTS_JSON.stat().st_mtime)
-    mtime_slot.caption(f"마지막 업데이트: {mtime:%Y-%m-%d %H:%M}")
-else:
-    data_path = SAMPLE_JSON
-    mtime_slot.caption("샘플 데이터입니다. 업데이트를 누르면 최신 글로 바뀝니다.")
+data_path = POSTS_JSON if POSTS_JSON.exists() else SAMPLE_JSON
 
 with open(data_path, encoding="utf-8") as f:
     posts = json.load(f)
+
+# 개발 편의용: json에 담긴 전체 글 수. 도시·글 구분 필터와 재게시 접기를 적용하기 전 값이다.
+total_posts = len(posts)
+if data_path == POSTS_JSON:
+    mtime = datetime.fromtimestamp(POSTS_JSON.stat().st_mtime)
+    mtime_slot.caption(f"마지막 업데이트: {mtime:%Y-%m-%d %H:%M} · 전체 글 {total_posts:,}건")
+else:
+    mtime_slot.caption(f"샘플 데이터입니다 (전체 글 {total_posts:,}건). 업데이트를 누르면 최신 글로 바뀝니다.")
 
 df = pd.DataFrame(posts)
 df["경기일자"] = df["match_date"]
