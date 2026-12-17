@@ -131,6 +131,75 @@ class TimeRangeTest(unittest.TestCase):
         self.check("12/13 2시간 경기 상대팀 구합니다", "", "")
 
 
+class TimeEdgeCaseTest(unittest.TestCase):
+    """실제 제목에서 찾은 표기 흔들림. 2026-12 전수 점검에서 나온 사례들이다."""
+
+    def check(self, title, start, end):
+        self.assertEqual(extract_time_range(title), (start, end), title)
+
+    def test_stray_colon_before_range_separator(self):
+        # 예전에는 뒤의 21:00만 잡혀 시작이 21:00으로 나왔다
+        self.check("12/19 19:00:-21:00", "19:00", "21:00")
+
+    def test_spaces_around_colon(self):
+        # 예전에는 "00 ~ 11"을 숫자 범위로 읽어 시작이 00:00으로 나왔다
+        self.check("2026년 12월 20일 일요일 08 : 00 ~ 11 : 00 축구 매치 구합니다(경복대학교 남양주캠퍼스)", "08:00", "11:00")
+        self.check("12/1 19 : 30 운정건강공원 매칭팀 구합니다", "19:30", "")
+
+    def test_two_digit_range_glued_to_korean(self):
+        self.check("12/12(토) 초안산12-14 초청합니다", "12:00", "14:00")
+        self.check("12/27일 일요일 20-22의정부직동구장 초청합니다.", "20:00", "22:00")
+        self.check("[마감]12/13 일요일 용담근린16-18", "16:00", "18:00")
+        self.check("12/18 동구구민운동장21-23 초청합니다", "21:00", "23:00")
+        self.check("(마감) 12월11일(금) 남동20-22 초청합니다.", "20:00", "22:00")
+        self.check("12/20일 14-16삼산체육관 초청합니다", "14:00", "16:00")
+
+    def test_numbers_next_to_units_are_not_times(self):
+        self.check("12월 12-14일 매칭 상대팀 구합니다", "", "")
+        self.check("고양 20-22명 모집합니다", "", "")
+        self.check("초등 10-12세 유소년 매치 초청", "", "")
+        self.check("12월 13-14일 이틀간 초청", "", "")
+
+    def test_numbers_inside_dates_and_codes_are_not_times(self):
+        self.check("12/12-14 대회 참가팀 모집", "", "")
+        self.check("연락처 010-1234-5678 상대팀 구함", "", "")
+
+    def test_evening_words_make_small_hours_pm(self):
+        # 예전에는 "저녁 9-11시"가 09:00~11:00 '오전'으로 나왔다
+        self.check("12월 13일 일요일 저녁 9-11시 아차산배수지 초청합니다.", "21:00", "23:00")
+        self.check("12월20일(일) 저녁8시-10시 용마폭포공원 매칭초청합니다.", "20:00", "22:00")
+        self.check("12/20 일요일 저녁6-8시 우장산축구장 초청", "18:00", "20:00")
+        self.check("12월13일 저녁 9시 아차산배수지 초청드립니다.", "21:00", "")
+        self.check("12/15 야간 9~11시 초청", "21:00", "23:00")
+        self.check("12/15 심야 10시-11시 초청", "22:00", "23:00")
+        self.check("12월 15일 화요일 밤9-11 왕숙체육공원 초청합니다", "21:00", "23:00")
+
+    def test_evening_word_does_not_change_24h_or_explicit_times(self):
+        self.check("12월 20일 20시-22시 (저녁) 고려대 녹지운동장", "20:00", "22:00")
+        self.check("12/13 저녁 20~22시 초청", "20:00", "22:00")
+        self.check("12/13 저녁 18:00~20:00 초청", "18:00", "20:00")
+        # 오전/오후를 직접 쓴 시각이 우선한다
+        self.check("12/13 오전 6시 또는 저녁 8시 가능", "06:00", "")
+        self.check("12/13 저녁 오후 7시~9시 초청", "19:00", "21:00")
+
+    def test_evening_range_cannot_cross_midnight(self):
+        self.check("12/15 밤 11시-1시 초청", "23:00", "")
+
+    def test_morning_words_keep_small_hours_in_the_morning(self):
+        self.check("12/13 새벽 5~7시 초청", "05:00", "07:00")
+        self.check("12/13 아침 6-8시 초청", "06:00", "08:00")
+        # 새벽/아침 단어가 없으면 기존대로 1~5시는 오후로 본다
+        self.check("12/13 5~7시 초청", "17:00", "19:00")
+
+    def test_conflicting_day_part_words_fall_back_to_default(self):
+        self.check("12/13 아침 또는 저녁 5~7시 초청", "17:00", "19:00")
+
+    def test_time_band_follows_the_corrected_start(self):
+        band = lambda title: classify_time_band(extract_time_range(title)[0])  # noqa: E731
+        self.assertEqual(band("12월 13일 일요일 저녁 9-11시 아차산배수지"), "저녁")
+        self.assertEqual(band("12/20 일요일 저녁6-8시 우장산축구장"), "저녁")
+
+
 class FormatTest(unittest.TestCase):
     def test_format(self):
         self.assertEqual(format_time_range("20:00", "23:00"), "20:00~23:00")
