@@ -8,6 +8,8 @@
 
 enrich(posts) 하나로 전체 파싱을 적용한다.
 """
+import html
+
 from .venue import apply_mapping
 from .datetime_parse import classify_time_band, extract_date, extract_time_range, format_time_range
 from .intent import classify_intent, detect_closed
@@ -17,6 +19,7 @@ from .repost import mark_reposts
 def enrich(posts):
     """posts 각 항목에 파생 필드를 채워 반환한다.
 
+    title은 HTML 엔티티를 풀어 다시 쓴다(&lt; → <, &#128311; → 🔷).
     추가 필드: venue_candidate, std_name, city, sido, gu,
               match_date("YYYY-MM-DD", 모르면 ""),
               start_time / end_time("HH:MM" 24시간제, 모르면 ""), match_time(표시용 "20:00~23:00"),
@@ -24,6 +27,10 @@ def enrich(posts):
               intent, is_closed,
               repost_of(접히는 글이면 대표 글 url, 아니면 ""), reposts(대표 글의 이전 글 목록), repost_count
     """
+    # 네이버·다음 목록의 제목에는 &lt; &#128311; 같은 HTML 엔티티가 그대로 들어 있다. 장소 후보에 'lt gt'가
+    # 섞이고 화면에 엔티티가 보이므로 파싱 전에 변환한다. 원문은 posts_raw.json에 그대로 남는다.
+    for p in posts:
+        p["title"] = html.unescape(p["title"])
     posts = apply_mapping(posts)
     for p in posts:
         p["match_date"] = extract_date(p["title"], p.get("created", ""))
