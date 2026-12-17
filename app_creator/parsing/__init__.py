@@ -37,6 +37,6 @@ def enrich(posts):
         p["start_time"], p["end_time"] = extract_time_range(p["title"])
         p["match_time"] = format_time_range(p["start_time"], p["end_time"])
         p["time_band"] = classify_time_band(p["start_time"])
-        p["intent"] = classify_intent(p["title"])
+        p["intent"] = classify_intent(p["title"], p.get("board", ""))
         p["is_closed"] = detect_closed(p["title"])
     return mark_reposts(posts)  # 장소·날짜·시간·의도가 모두 채워진 뒤에 묶는다
