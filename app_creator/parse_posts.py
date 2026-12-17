@@ -2,7 +2,7 @@
 
 python parse_posts.py
 
-크롤링 없이 파싱만 다시 수행하므로, parsing/ 모듈(장소 매핑·날짜·시간·의도 분류)을
+크롤링 없이 파싱만 다시 수행하므로, parsing/ 모듈(장소 매핑·날짜·시간·의도 분류·재게시 묶기)을
 수정한 뒤 빠르게 재실행할 수 있다. 크롤링은 crawl_posts.py에서 수행한다.
 """
 import json
@@ -29,9 +29,12 @@ def main():
     unmapped = sum(1 for p in posts if not p["std_name"])
     closed = sum(1 for p in posts if p["is_closed"])
     intents = Counter(p["intent"] for p in posts)
+    folded = sum(1 for p in posts if p["repost_of"])
+    repost_groups = sum(1 for p in posts if p["repost_count"])
 
     print(f"saved: {OUTPUT_JSON}")
     print(f"total: {len(posts)} / 고양시: {goyang} / 미매핑: {unmapped} / 마감: {closed}")
+    print(f"재게시: {repost_groups}개 그룹에서 {folded}건이 대표 글 밑으로 접힘")
     print("의도 분류:", dict(intents))
 
 

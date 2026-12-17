@@ -5,7 +5,6 @@
 """
 import json
 import os
-import re
 import subprocess
 import sys
 from datetime import date, datetime, timedelta
@@ -490,52 +489,17 @@ df["start_time"] = df["start_time"].fillna("")
 all_intents = sorted(df["intent"].dropna().unique().tolist())
 
 
-# ── 재게시(중복) 글 묶기 ────────────────────────
-# 같은 경기(장소·경기일·시간·의도)로 여러 번 올라온 글을 하나로 축약한다.
-# daum·naver 교차 게시나 날짜 표기 차이(08.08 / 8.8 / 8월 8일)는 파싱 후 값이 같아지므로
-# 자연히 묶인다. 장소 매칭이 안 된 글은 장소후보 텍스트를 정규화해 보조 키로 사용하되,
-# 후보에 장소성 단어(공원·구장·운동장 등)가 있을 때만 — 오탐을 막기 위함.
-_WEEKDAY_TOK = re.compile(r'(?<![가-힣])[월화수목금토일](?![가-힣])')
-_PLACE_KW = re.compile(r'공원|구장|운동장|체육|학교|센터|스타디움|경기장|그라운드|풋살|필드|축구장')
-
-
-def _clean(v) -> str:
-    return "" if pd.isna(v) else str(v).strip()
-
-
-def _venue_token(row) -> str:
-    """장소 매칭 성공 시 표준명, 실패 시 정규화한 장소후보(장소성 단어 있을 때만)."""
-    std = _clean(row["std_name"])
-    if std:
-        return std
-    cand = _WEEKDAY_TOK.sub("", _clean(row["venue_candidate"]))
-    cand = re.sub(r"\s+", "", cand)
-    return cand if len(cand) >= 6 and _PLACE_KW.search(cand) else ""
-
-
-def _dup_key(row) -> str | None:
-    v, d, t = _venue_token(row), _clean(row["경기일자"]), _clean(row["시간"])
-    if not (v and d and t):
-        return None
-    return "__".join((v, d, t, _clean(row["intent"])))
-
-
-df["_dupkey"] = df.apply(_dup_key, axis=1)
-df["repost_count"] = 0
-df["reposts"] = [[] for _ in range(len(df))]      # 대표행에 [{created,url,source}...] 매달기
-_repost_drop_idx: list[int] = []
-
-for _key, _grp in df[df["_dupkey"].notna()].groupby("_dupkey", sort=False):
-    if len(_grp) < 2:
-        continue
-    _rep = _grp.index[0]                          # created·dataid 최신 = 대표
-    _subs = _grp.index[1:]
-    df.at[_rep, "reposts"] = [
-        {"created": df.at[i, "created"], "url": df.at[i, "url"], "source": df.at[i, "source"]}
-        for i in _subs
-    ]
-    df.at[_rep, "repost_count"] = len(_subs)
-    _repost_drop_idx.extend(_subs)
+# ── 재게시(중복) 글 ─────────────────────────────
+# 같은 경기로 여러 번 올라온 글은 파싱 단계(parsing/repost.py)에서 이미 묶여 있다. 뷰어는 읽기만 한다.
+#   repost_of    : 접힐 글이면 대표 글의 url, 아니면 ""
+#   reposts      : 대표 글에 매달린 이전 글 목록 [{created, url, source}]
+#   repost_count : 그 건수
+# 이 필드가 없는 옛 posts_temp.json이면 묶지 않고 모든 글을 개별 글로 보여 준다(parse_posts.py를 다시 실행하면 생긴다).
+if "repost_of" not in df.columns:
+    df["repost_of"] = ""
+    df["repost_count"] = 0
+    df["reposts"] = [[] for _ in range(len(df))]
+_repost_drop_idx: list[int] = df.index[df["repost_of"] != ""].tolist()
 
 NO_CITY = "(도시 미지정)"
 

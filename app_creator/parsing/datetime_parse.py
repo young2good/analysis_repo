@@ -9,13 +9,16 @@ parse_posts.py 파이프라인에서 사용한다. 출력 형식:
       시간이 하나만 있으면 시작 시간으로 보고 종료 시간은 비운다. 시간을 모르면 둘 다 "".
       오전/오후 표기가 없는 시각 중 1~5시는 오후로 본다 ("2~4시" → 14:00~16:00).
       6~11시는 오전, 12시 이후는 적힌 그대로다.
+      단, 제목에 저녁·야간·밤·심야가 있으면 1~11시를 오후로 본다("저녁 9-11시" → 21:00~23:00).
+      새벽·아침이 있으면 1~5시 오후 추정을 하지 않는다. 직접 쓴 오전/오후가 항상 우선한다 (config.EVENING_WORDS).
+      "19:00:-21:00", "08 : 00 ~ 11 : 00", "초안산12-14"처럼 구분자·공백이 흔들리거나 한글에 붙은 표기도 읽는다.
   - 표시용: "20:00~23:00", 종료를 모르면 "20:00~", 시간을 모르면 "".
   - 시간대: 시작 시각 기준 "오전"/"낮"/"저녁", 시작 시간을 모르면 "". 구간은 config.TIME_BANDS.
 """
 import re
 from datetime import date
 
-from .config import TIME_BANDS
+from .config import EVENING_WORDS, MORNING_WORDS, TIME_BANDS
 
 # ── 날짜 ────────────────────────────────────────
 # 연도가 있는 표기: 2026.12.13 / 26.12.17
@@ -73,10 +76,15 @@ def extract_date(title: str, created="") -> str:
 
 # ── 시간 ────────────────────────────────────────
 _AP = r'(?:(오전|오후)\s*)?'  # 오전/오후 접두 (캡처 1개)
+_DAY_PART = '(?:' + '|'.join(EVENING_WORDS + MORNING_WORDS) + ')'  # 저녁·밤·새벽 같은 시간대 단어
+_EVENING_RE = re.compile('|'.join(EVENING_WORDS))
+_MORNING_RE = re.compile('|'.join(MORNING_WORDS))
+# 숫자 범위 바로 뒤에 붙으면 시각이 아닌 단위: 12-14일, 20-22명, 10-12세 ...
+_NOT_TIME_UNIT = '일월년시분명팀세개회번층부쿼원호'
 
-# 18:00~20:00 / 오전 06:00-10:00
+# 18:00~20:00 / 오전 06:00-10:00 / 19:00:-21:00 (시각 뒤 콜론) / 08 : 00 ~ 11 : 00 (콜론 주변 공백)
 _T_COLON_RANGE = re.compile(
-    _AP + r'(\d{1,2}):(\d{2})\s*[-~]\s*' + _AP + r'(\d{1,2}):(\d{2})'
+    _AP + r'(\d{1,2})\s*:\s*(\d{2})\s*:?\s*[-~]\s*' + _AP + r'(\d{1,2})\s*:\s*(\d{2})'
 )
 # 13시~16시 / 오후 2시-4시 / 14시16시 / 8시30분~10시
 _T_SI_RANGE = re.compile(
@@ -87,11 +95,17 @@ _T_NUM_SI_RANGE = re.compile(
     _AP + r'(\d{1,2})\s*[-~]\s*' + _AP + r'(\d{1,2})\s*시(?!간)(?:\s*(\d{1,2})분)?'
 )
 # 14-16 (시 없이 숫자만). 날짜(12/13-14)나 다른 숫자 뒤에 붙은 경우는 제외한다.
+# 오전/오후나 저녁·밤 같은 시간대 단어가 바로 앞에 붙은 경우("밤9-11")는 시각으로 본다.
 _T_NUM_RANGE = re.compile(
-    r'(?:(오전|오후)\s*|(?<![\w/.:]))(\d{1,2})\s*[-~]\s*(\d{1,2})(?![\w/.:])'
+    r'(?:(오전|오후)\s*|' + _DAY_PART + r'\s*|(?<![\w/.:]))(\d{1,2})\s*[-~]\s*(\d{1,2})(?![\w/.:])'
 )
-# 19:30
-_T_COLON = re.compile(r'(?<![\d:])' + _AP + r'(\d{1,2}):(\d{2})(?![\d:])')
+# 초안산12-14 / 20-22의정부직동구장 처럼 한글에 붙어 있는 두 자리 범위. 범위 뒤에 단위가 붙으면 시각이 아니다.
+# 영문·숫자·날짜 기호가 붙은 것(2026-12-14, 010-1234, A12-14)과 '월' 바로 뒤(12월20-22)는 제외한다.
+_T_NUM_RANGE_GLUED = re.compile(
+    r'(?<![\d/.:\-_A-Za-z월])(\d{2})\s*[-~]\s*(\d{2})(?![\d/.:\-_A-Za-z' + _NOT_TIME_UNIT + r'])'
+)
+# 19:30 / 19 : 30
+_T_COLON = re.compile(r'(?<![\d:])' + _AP + r'(\d{1,2})\s*:\s*(\d{2})(?![\d:])')
 # 10시 / 오전 6시 / 8시30분
 _T_SI = re.compile(_AP + r'(\d{1,2})시(?!간)(?:\s*(\d{1,2})분)?')
 
@@ -100,22 +114,36 @@ def _int(v):
     return None if v is None else int(v)
 
 
-def _hour24(hour, marker, guess_pm):
+def _day_part(title):
+    """제목의 시간대 단어로 본 오전/오후 힌트. "pm"(저녁·밤 등) / "am"(새벽·아침) / None(없거나 서로 충돌)."""
+    evening, morning = bool(_EVENING_RE.search(title)), bool(_MORNING_RE.search(title))
+    if evening and not morning:
+        return "pm"
+    if morning and not evening:
+        return "am"
+    return None
+
+
+def _hour24(hour, marker, guess_pm, day_part=None):
     if marker == "오후":
         return hour + 12 if hour < 12 else hour
     if marker == "오전":
         return 0 if hour == 12 else hour
+    if day_part == "pm" and 1 <= hour <= 11:  # 저녁 9시 → 21시
+        return hour + 12
+    if day_part == "am":  # 새벽 5시는 05시 그대로 (1~5시 오후 추정을 하지 않는다)
+        return hour
     if guess_pm and 1 <= hour <= 5:
         return hour + 12
     return hour
 
 
-def _to_range(sh, sm=None, eh=None, em=None, s_mark=None, e_mark=None, guess_pm=False):
+def _to_range(sh, sm=None, eh=None, em=None, s_mark=None, e_mark=None, guess_pm=False, day_part=None):
     """원시 시·분을 24시간제 ((시, 분) 시작, (시, 분) 종료 또는 None)로 바꾼다. 시작이 올바르지 않으면 None."""
     sm = sm or 0
     if not (0 <= sh <= 23 and 0 <= sm <= 59):
         return None
-    start_h = _hour24(sh, s_mark, guess_pm)
+    start_h = _hour24(sh, s_mark, guess_pm, day_part)
     if start_h > 23:
         return None
     start = (start_h, sm)
@@ -148,6 +176,7 @@ _TIME_RULES = [
     (_T_NUM_SI_RANGE, lambda g: dict(sh=int(g[1]), eh=int(g[3]), em=_int(g[4]),
                                      s_mark=g[0], e_mark=g[2], guess_pm=True)),
     (_T_NUM_RANGE, lambda g: dict(sh=int(g[1]), eh=int(g[2]), s_mark=g[0], guess_pm=True)),
+    (_T_NUM_RANGE_GLUED, lambda g: dict(sh=int(g[0]), eh=int(g[1]), guess_pm=True)),
     (_T_COLON, lambda g: dict(sh=int(g[1]), sm=int(g[2]), s_mark=g[0])),
     (_T_SI, lambda g: dict(sh=int(g[1]), sm=_int(g[2]), s_mark=g[0], guess_pm=True)),
 ]
@@ -158,9 +187,10 @@ def extract_time_range(title: str) -> tuple[str, str]:
 
     시간이 하나만 있으면 (시작, ""), 시간을 모르면 ("", "").
     """
+    day_part = _day_part(title)
     for pattern, to_args in _TIME_RULES:
         for m in pattern.finditer(title):
-            result = _to_range(**to_args(m.groups()))
+            result = _to_range(**to_args(m.groups()), day_part=day_part)
             if result:
                 start, end = result
                 return _fmt(start), _fmt(end) if end else ""

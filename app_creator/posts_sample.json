@@ -14,12 +14,15 @@
     "sido": null,
     "gu": null,
     "match_date": "2026-12-19",
-    "start_time": "21:00",
-    "end_time": "",
-    "match_time": "21:00~",
+    "start_time": "19:00",
+    "end_time": "21:00",
+    "match_time": "19:00~21:00",
     "time_band": "저녁",
     "intent": "기타",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -27,7 +30,7 @@
     "board_id": "IxV1",
     "board": "서울북부 주말축구",
     "dataid": "141115",
-    "title": "12/26(토)&#128311;20~22시&#128310;용마폭포공원축구장 매치 초청합니다.",
+    "title": "12/26(토)🔷20~22시🔶용마폭포공원축구장 매치 초청합니다.",
     "created": "2026-12-15",
     "url": "https://cafe.daum.net/skfootball/IxV1/141115",
     "venue_candidate": "토 용마폭포공원축구장 매치",
@@ -41,7 +44,10 @@
     "match_time": "20:00~22:00",
     "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "https://cafe.naver.com/f-e/cafes/11367414/articles/2629114",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -63,7 +69,10 @@
     "match_time": "",
     "time_band": "",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -85,7 +94,10 @@
     "match_time": "08:00~10:00",
     "time_band": "오전",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -107,7 +119,10 @@
     "match_time": "20:00~22:00",
     "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -129,7 +144,10 @@
     "match_time": "",
     "time_band": "",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -151,7 +169,10 @@
     "match_time": "14:00~16:00",
     "time_band": "낮",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -173,7 +194,10 @@
     "match_time": "15:00~17:00",
     "time_band": "낮",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -195,7 +219,10 @@
     "match_time": "09:00~11:00",
     "time_band": "오전",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -217,7 +244,10 @@
     "match_time": "20:00~22:00",
     "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -239,7 +269,10 @@
     "match_time": "19:00~21:00",
     "time_band": "저녁",
     "intent": "기타",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -261,7 +294,10 @@
     "match_time": "08:00~10:00",
     "time_band": "오전",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -283,7 +319,10 @@
     "match_time": "13:00~16:00",
     "time_band": "낮",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -305,7 +344,10 @@
     "match_time": "21:00~23:00",
     "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -327,7 +369,10 @@
     "match_time": "08:00~10:00",
     "time_band": "오전",
     "intent": "기타",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -349,7 +394,10 @@
     "match_time": "12:00~14:00",
     "time_band": "낮",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -371,7 +419,10 @@
     "match_time": "10:00~12:00",
     "time_band": "오전",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "https://cafe.naver.com/f-e/cafes/11367414/articles/2629045",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -393,7 +444,10 @@
     "match_time": "14:00~16:00",
     "time_band": "낮",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628994",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -415,7 +469,10 @@
     "match_time": "08:00~10:00",
     "time_band": "오전",
     "intent": "상대구함",
-    "is_closed": true
+    "is_closed": true,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -437,7 +494,10 @@
     "match_time": "",
     "time_band": "",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -459,7 +519,10 @@
     "match_time": "20:00~22:00",
     "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -481,7 +544,10 @@
     "match_time": "14:00~16:00",
     "time_band": "낮",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -503,7 +569,10 @@
     "match_time": "08:00~10:00",
     "time_band": "오전",
     "intent": "상대구함",
-    "is_closed": true
+    "is_closed": true,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -525,7 +594,10 @@
     "match_time": "18:00~20:00",
     "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -547,7 +619,10 @@
     "match_time": "10:00~12:00",
     "time_band": "오전",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -564,12 +639,15 @@
     "sido": null,
     "gu": null,
     "match_date": "2027-01-06",
-    "start_time": "08:00",
-    "end_time": "11:00",
-    "match_time": "08:00~11:00",
-    "time_band": "오전",
+    "start_time": "20:00",
+    "end_time": "23:00",
+    "match_time": "20:00~23:00",
+    "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -591,7 +669,10 @@
     "match_time": "21:00~23:00",
     "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "https://cafe.naver.com/f-e/cafes/11367414/articles/2629071",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -613,7 +694,10 @@
     "match_time": "20:00~22:00",
     "time_band": "저녁",
     "intent": "기타",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -635,7 +719,10 @@
     "match_time": "",
     "time_band": "",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -652,12 +739,15 @@
     "sido": null,
     "gu": null,
     "match_date": "2026-12-23",
-    "start_time": "08:00",
-    "end_time": "10:00",
-    "match_time": "08:00~10:00",
-    "time_band": "오전",
+    "start_time": "20:00",
+    "end_time": "22:00",
+    "match_time": "20:00~22:00",
+    "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628676",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -674,12 +764,15 @@
     "sido": null,
     "gu": null,
     "match_date": "2027-01-06",
-    "start_time": "08:00",
-    "end_time": "11:00",
-    "match_time": "08:00~11:00",
-    "time_band": "오전",
+    "start_time": "20:00",
+    "end_time": "23:00",
+    "match_time": "20:00~23:00",
+    "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -701,7 +794,10 @@
     "match_time": "20:00~22:00",
     "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -723,7 +819,10 @@
     "match_time": "",
     "time_band": "",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -745,7 +844,10 @@
     "match_time": "",
     "time_band": "",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -767,7 +869,10 @@
     "match_time": "20:00~22:00",
     "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -784,12 +889,15 @@
     "sido": null,
     "gu": null,
     "match_date": "2027-01-06",
-    "start_time": "08:00",
-    "end_time": "11:00",
-    "match_time": "08:00~11:00",
-    "time_band": "오전",
+    "start_time": "20:00",
+    "end_time": "23:00",
+    "match_time": "20:00~23:00",
+    "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -811,7 +919,10 @@
     "match_time": "20:00~",
     "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -833,7 +944,10 @@
     "match_time": "21:00~",
     "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": true
+    "is_closed": true,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -855,7 +969,10 @@
     "match_time": "20:00~22:00",
     "time_band": "저녁",
     "intent": "양도",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628822",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -877,7 +994,10 @@
     "match_time": "",
     "time_band": "",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -894,12 +1014,15 @@
     "sido": null,
     "gu": null,
     "match_date": "2027-01-06",
-    "start_time": "08:00",
-    "end_time": "11:00",
-    "match_time": "08:00~11:00",
-    "time_band": "오전",
+    "start_time": "20:00",
+    "end_time": "23:00",
+    "match_time": "20:00~23:00",
+    "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -921,7 +1044,10 @@
     "match_time": "20:00~22:00",
     "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "https://cafe.naver.com/f-e/cafes/11367414/articles/2629046",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -943,7 +1069,10 @@
     "match_time": "20:00~22:00",
     "time_band": "저녁",
     "intent": "기타",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -965,7 +1094,10 @@
     "match_time": "",
     "time_band": "",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -987,7 +1119,10 @@
     "match_time": "",
     "time_band": "",
     "intent": "기타",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -1009,7 +1144,10 @@
     "match_time": "20:00~",
     "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -1031,7 +1169,10 @@
     "match_time": "20:00~22:00",
     "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -1053,7 +1194,10 @@
     "match_time": "21:00~23:00",
     "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -1075,7 +1219,10 @@
     "match_time": "",
     "time_band": "",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -1097,7 +1244,10 @@
     "match_time": "",
     "time_band": "",
     "intent": "기타",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -1118,8 +1268,11 @@
     "end_time": "22:00",
     "match_time": "20:00~22:00",
     "time_band": "저녁",
-    "intent": "기타",
-    "is_closed": false
+    "intent": "양도",
+    "is_closed": false,
+    "repost_of": "https://cafe.naver.com/f-e/cafes/11367414/articles/2629113",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -1141,7 +1294,10 @@
     "match_time": "12:00~14:00",
     "time_band": "낮",
     "intent": "양도",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628826",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -1162,8 +1318,11 @@
     "end_time": "22:00",
     "match_time": "20:00~22:00",
     "time_band": "저녁",
-    "intent": "기타",
-    "is_closed": false
+    "intent": "양도",
+    "is_closed": false,
+    "repost_of": "https://cafe.naver.com/f-e/cafes/11367414/articles/2629113",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -1185,7 +1344,10 @@
     "match_time": "20:00~",
     "time_band": "저녁",
     "intent": "양도",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -1207,7 +1369,16 @@
     "match_time": "10:00~12:00",
     "time_band": "오전",
     "intent": "양도",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.daum.net/skfootball/Ixcm/39906",
+        "source": "daum_cafe"
+      }
+    ],
+    "repost_count": 1
   },
   {
     "source": "daum_cafe",
@@ -1229,7 +1400,10 @@
     "match_time": "",
     "time_band": "",
     "intent": "양도",
-    "is_closed": true
+    "is_closed": true,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -1251,7 +1425,10 @@
     "match_time": "",
     "time_band": "",
     "intent": "양도",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -1273,7 +1450,10 @@
     "match_time": "21:00~",
     "time_band": "저녁",
     "intent": "양도",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -1295,7 +1475,10 @@
     "match_time": "10:00~12:00",
     "time_band": "오전",
     "intent": "양도",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "https://cafe.daum.net/skfootball/Ixcl/41577",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -1317,7 +1500,10 @@
     "match_time": "06:00~08:00",
     "time_band": "오전",
     "intent": "양도",
-    "is_closed": true
+    "is_closed": true,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1339,7 +1525,16 @@
     "match_time": "20:00~22:00",
     "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.daum.net/skfootball/IxV1/141115",
+        "source": "daum_cafe"
+      }
+    ],
+    "repost_count": 1
   },
   {
     "source": "naver_cafe",
@@ -1361,7 +1556,10 @@
     "match_time": "18:00~20:00",
     "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1383,7 +1581,10 @@
     "match_time": "21:00~23:00",
     "time_band": "저녁",
     "intent": "기타",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1405,7 +1606,10 @@
     "match_time": "15:00~",
     "time_band": "낮",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1427,7 +1631,10 @@
     "match_time": "20:00~22:00",
     "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1449,7 +1656,10 @@
     "match_time": "14:00~16:00",
     "time_band": "낮",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1471,7 +1681,10 @@
     "match_time": "08:00~10:00",
     "time_band": "오전",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1493,7 +1706,10 @@
     "match_time": "12:00~15:00",
     "time_band": "낮",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1515,7 +1731,10 @@
     "match_time": "18:00~20:00",
     "time_band": "저녁",
     "intent": "기타",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1537,7 +1756,10 @@
     "match_time": "11:00~14:00",
     "time_band": "오전",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1559,7 +1781,16 @@
     "match_time": "21:00~23:00",
     "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.daum.net/skfootball/IxV3/25682",
+        "source": "daum_cafe"
+      }
+    ],
+    "repost_count": 1
   },
   {
     "source": "naver_cafe",
@@ -1581,7 +1812,10 @@
     "match_time": "18:00~20:00",
     "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1603,7 +1837,10 @@
     "match_time": "",
     "time_band": "",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1625,7 +1862,16 @@
     "match_time": "20:00~22:00",
     "time_band": "저녁",
     "intent": "양도",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.daum.net/skfootball/IxVI/16499",
+        "source": "daum_cafe"
+      }
+    ],
+    "repost_count": 1
   },
   {
     "source": "naver_cafe",
@@ -1647,7 +1893,10 @@
     "match_time": "21:00~23:00",
     "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1669,7 +1918,10 @@
     "match_time": "20:00~22:00",
     "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1691,7 +1943,10 @@
     "match_time": "",
     "time_band": "",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1708,12 +1963,21 @@
     "sido": null,
     "gu": null,
     "match_date": "2026-12-23",
-    "start_time": "08:00",
-    "end_time": "10:00",
-    "match_time": "08:00~10:00",
-    "time_band": "오전",
+    "start_time": "20:00",
+    "end_time": "22:00",
+    "match_time": "20:00~22:00",
+    "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.daum.net/skfootball/IxV3/25678",
+        "source": "daum_cafe"
+      }
+    ],
+    "repost_count": 1
   },
   {
     "source": "naver_cafe",
@@ -1735,7 +1999,10 @@
     "match_time": "06:00~08:00",
     "time_band": "오전",
     "intent": "기타",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1757,7 +2024,10 @@
     "match_time": "20:00~22:00",
     "time_band": "저녁",
     "intent": "기타",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1779,7 +2049,10 @@
     "match_time": "",
     "time_band": "",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1801,7 +2074,10 @@
     "match_time": "20:00~23:00",
     "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1823,7 +2099,10 @@
     "match_time": "06:00~08:00",
     "time_band": "오전",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1845,7 +2124,10 @@
     "match_time": "",
     "time_band": "",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1867,7 +2149,10 @@
     "match_time": "07:00~10:00",
     "time_band": "오전",
     "intent": "기타",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1889,7 +2174,10 @@
     "match_time": "20:00~22:00",
     "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1911,7 +2199,10 @@
     "match_time": "20:00~22:00",
     "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1933,7 +2224,10 @@
     "match_time": "",
     "time_band": "",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1955,7 +2249,10 @@
     "match_time": "",
     "time_band": "",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1977,7 +2274,10 @@
     "match_time": "10:00~12:00",
     "time_band": "오전",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1999,7 +2299,10 @@
     "match_time": "08:30~10:30",
     "time_band": "오전",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2021,7 +2324,16 @@
     "match_time": "14:00~16:00",
     "time_band": "낮",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.daum.net/skfootball/IxUs/136006",
+        "source": "daum_cafe"
+      }
+    ],
+    "repost_count": 1
   },
   {
     "source": "naver_cafe",
@@ -2043,7 +2355,10 @@
     "match_time": "08:00~10:00",
     "time_band": "오전",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2065,7 +2380,10 @@
     "match_time": "16:00~18:00",
     "time_band": "낮",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2087,7 +2405,10 @@
     "match_time": "12:30~15:00",
     "time_band": "낮",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2109,7 +2430,10 @@
     "match_time": "08:00~",
     "time_band": "오전",
     "intent": "초청원함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2131,7 +2455,10 @@
     "match_time": "10:00~12:00",
     "time_band": "오전",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2153,7 +2480,10 @@
     "match_time": "20:00~22:00",
     "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2175,7 +2505,16 @@
     "match_time": "20:00~22:00",
     "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.daum.net/skfootball/J2LX/23620",
+        "source": "daum_cafe"
+      }
+    ],
+    "repost_count": 1
   },
   {
     "source": "naver_cafe",
@@ -2197,7 +2536,16 @@
     "match_time": "10:00~12:00",
     "time_band": "오전",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.daum.net/skfootball/IxUs/136007",
+        "source": "daum_cafe"
+      }
+    ],
+    "repost_count": 1
   },
   {
     "source": "naver_cafe",
@@ -2219,7 +2567,10 @@
     "match_time": "",
     "time_band": "",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2241,7 +2592,10 @@
     "match_time": "08:00~10:00",
     "time_band": "오전",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2258,12 +2612,15 @@
     "sido": null,
     "gu": null,
     "match_date": "2026-12-20",
-    "start_time": "07:00",
-    "end_time": "09:00",
-    "match_time": "07:00~09:00",
-    "time_band": "오전",
+    "start_time": "19:00",
+    "end_time": "21:00",
+    "match_time": "19:00~21:00",
+    "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2285,7 +2642,10 @@
     "match_time": "18:00~20:00",
     "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2307,7 +2667,10 @@
     "match_time": "20:00~22:00",
     "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2329,7 +2692,10 @@
     "match_time": "18:00~20:00",
     "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2351,7 +2717,10 @@
     "match_time": "18:00~20:00",
     "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2373,7 +2742,10 @@
     "match_time": "15:00~17:00",
     "time_band": "낮",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2395,7 +2767,10 @@
     "match_time": "15:00~17:00",
     "time_band": "낮",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2417,7 +2792,10 @@
     "match_time": "12:00~14:00",
     "time_band": "낮",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2438,8 +2816,27 @@
     "end_time": "22:00",
     "match_time": "20:00~22:00",
     "time_band": "저녁",
-    "intent": "기타",
-    "is_closed": false
+    "intent": "양도",
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2629017",
+        "source": "naver_cafe"
+      },
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.daum.net/skfootball/Ixcl/41581",
+        "source": "daum_cafe"
+      },
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.daum.net/skfootball/Ixcl/41579",
+        "source": "daum_cafe"
+      }
+    ],
+    "repost_count": 3
   },
   {
     "source": "naver_cafe",
@@ -2460,8 +2857,11 @@
     "end_time": "22:00",
     "match_time": "20:00~22:00",
     "time_band": "저녁",
-    "intent": "기타",
-    "is_closed": false
+    "intent": "양도",
+    "is_closed": false,
+    "repost_of": "https://cafe.naver.com/f-e/cafes/11367414/articles/2629113",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2483,7 +2883,16 @@
     "match_time": "12:00~14:00",
     "time_band": "낮",
     "intent": "양도",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.daum.net/skfootball/Ixcl/41580",
+        "source": "daum_cafe"
+      }
+    ],
+    "repost_count": 1
   },
   {
     "source": "naver_cafe",
@@ -2505,7 +2914,10 @@
     "match_time": "20:00~22:00",
     "time_band": "저녁",
     "intent": "양도",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2527,7 +2939,10 @@
     "match_time": "09:00~11:00",
     "time_band": "오전",
     "intent": "양도",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2549,7 +2964,10 @@
     "match_time": "13:00~16:00",
     "time_band": "낮",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2571,7 +2989,10 @@
     "match_time": "20:00~23:00",
     "time_band": "저녁",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -2593,7 +3014,26 @@
     "match_time": "07:00~10:00",
     "time_band": "오전",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [
+      {
+        "created": "2026-12-10",
+        "url": "https://cafe.daum.net/skfootball/Uc8G/67208",
+        "source": "daum_cafe"
+      },
+      {
+        "created": "2026-12-09",
+        "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2624829",
+        "source": "naver_cafe"
+      },
+      {
+        "created": "2026-12-09",
+        "url": "https://cafe.daum.net/skfootball/IxVG/60391",
+        "source": "daum_cafe"
+      }
+    ],
+    "repost_count": 3
   },
   {
     "source": "daum_cafe",
@@ -2615,7 +3055,10 @@
     "match_time": "07:00~10:00",
     "time_band": "오전",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "https://cafe.daum.net/skfootball/IxV1/140962",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2637,7 +3080,10 @@
     "match_time": "13:00~16:00",
     "time_band": "낮",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2659,7 +3105,10 @@
     "match_time": "07:00~10:00",
     "time_band": "오전",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "https://cafe.daum.net/skfootball/IxV1/140962",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "daum_cafe",
@@ -2681,7 +3130,10 @@
     "match_time": "07:00~10:00",
     "time_band": "오전",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "https://cafe.daum.net/skfootball/IxV1/140962",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2703,7 +3155,16 @@
     "match_time": "07:00~10:00",
     "time_band": "오전",
     "intent": "기타",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [
+      {
+        "created": "2026-12-08",
+        "url": "https://cafe.daum.net/skfootball/IxVG/60370",
+        "source": "daum_cafe"
+      }
+    ],
+    "repost_count": 1
   },
   {
     "source": "daum_cafe",
@@ -2725,7 +3186,10 @@
     "match_time": "07:00~10:00",
     "time_band": "오전",
     "intent": "기타",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "https://cafe.naver.com/f-e/cafes/11367414/articles/2624146",
+    "reposts": [],
+    "repost_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2747,6 +3211,9 @@
     "match_time": "13:00~16:00",
     "time_band": "낮",
     "intent": "상대구함",
-    "is_closed": false
+    "is_closed": false,
+    "repost_of": "",
+    "reposts": [],
+    "repost_count": 0
   }
 ]

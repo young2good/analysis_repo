@@ -6,6 +6,16 @@
   - 양도:     구장 예약 양도 글
   - 기타:     위 어디에도 해당하지 않는 글
 
+판단 순서 (위에서부터 먼저 걸린 것):
+  1. 제목에 '양도'                          → 양도
+  2. 초청 요청 표현                          → 초청원함
+  3. 초청·구합니다 같은 상대 구인 표현          → 상대구함
+  4. 제목에 상대O/X 표기(상대O·상대팀 없음 등)  → 양도   양도하는 쪽이 상대 유무를 적는 관용구
+  5. 게시판 이름에 '양도'                     → 양도   양도 게시판에는 날짜·시간·장소만 쓴 글이 많다
+  6. 그 외                                  → 기타
+4·5번은 제목에 분명한 신호(1~3번)가 없을 때만 쓰는 보조 단서다. 양도 게시판에 올라온 "상대팀 구합니다"는
+제목이 이겨서 상대구함으로 남는다.
+
 마감 여부([마감]·(완료) 등)는 의도와 별개의 is_closed 플래그로 분리한다.
 """
 import re
@@ -31,17 +41,26 @@ _HOSTING_RE = re.compile(
 
 _TRANSFER_RE = re.compile(r'양도')
 
+# 양도 글의 관용 표기: "(상대O)" "(상대 x)" "상대팀 있음" "상대방(O)" "(상대 ㅇ)" "상대0"
+_OPPONENT_MARK_RE = re.compile(r'상대(?:팀|방)?\s*[(\[]?\s*(?:[OoXxㅇ0○×]|있음|없음)')
+
+# 게시판 이름에 이 단어가 있으면 양도 게시판이다 (boards.py에 이름만 맞춰 추가하면 자동 적용된다)
+_TRANSFER_BOARD_WORD = '양도'
+
 _CLOSED_RE = re.compile(r'마감|완료')
 
 
-def classify_intent(title: str) -> str:
-    """제목의 의도를 상대구함/초청원함/양도/기타 중 하나로 분류한다."""
+def classify_intent(title: str, board: str = "") -> str:
+    """글의 의도를 상대구함/초청원함/양도/기타 중 하나로 분류한다. board는 게시판 이름(없어도 된다)."""
     if _TRANSFER_RE.search(title):
         return INTENT_TRANSFER
     if _SEEKING_RE.search(title):
         return INTENT_SEEKING
     if _HOSTING_RE.search(title):
         return INTENT_HOSTING
+    # 제목에 분명한 신호가 없을 때만 보조 단서를 쓴다
+    if _OPPONENT_MARK_RE.search(title) or _TRANSFER_BOARD_WORD in (board or ""):
+        return INTENT_TRANSFER
     return INTENT_ETC
 
 
