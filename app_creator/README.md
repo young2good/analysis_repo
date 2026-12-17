@@ -21,6 +21,20 @@ pip install -r requirements.txt
 streamlit run app_creator/goyang_viewer.py
 ```
 
+## 폴더 구조
+
+```
+app_creator/
+├─ crawl_posts.py       크롤링 실행 → posts_raw.json
+├─ parse_posts.py       파싱 실행 → posts_temp.json
+├─ goyang_viewer.py     Streamlit 뷰어 (진입 파일)
+├─ posts_sample.json    데이터 포맷 예시 (추적)
+├─ crawlers/            카페 크롤러와 게시판 목록 (boards.py)
+├─ parsing/             장소·날짜·시간·의도 파싱, 장소 사전(data/)
+├─ tests/               단위 테스트
+└─ archive/             보관용 옛 폴더·파일 (작업 대상 아님, archive/README.md 참고)
+```
+
 ## 크롤링 소스 관리
 
 수집 대상 카페·게시판은 `crawlers/boards.py` 한 곳에서 정한다. 현재 두 카페를 수집한다.
@@ -35,7 +49,7 @@ streamlit run app_creator/goyang_viewer.py
 - 글 식별: `(source, cafe, board_id, dataid)`. 다음 카페의 `dataid`는 게시판마다 따로 증가하므로 `dataid`만으로는 글을 구별할 수 없다.
 - `--max-pages`는 게시판 "하나당" 상한이다. 상한에 걸려 요청 기간이 잘리면 게시판별로 `⚠` 경고가 출력된다.
 - **현재는 테스트용으로 게시판당 1페이지(최신 20글)만 수집한다.** 운영값(40페이지, 전체 수집에 약 4분)은 `crawl_posts.py`의 `MAX_PAGES`와 `goyang_viewer.py`의 `crawl_pages`에 주석으로 남아 있다. 운영 전환 시 두 곳을 함께 되돌린다.
-- 테스트: `python -m unittest discover -s tests -v` (네트워크 없이 실행된다)
+- 테스트: `python -m unittest discover -s tests -v` (`app_creator/`에서 실행, 네트워크 없이 실행된다)
 
 ## 장소 사전 관리
 
@@ -50,7 +64,7 @@ streamlit run app_creator/goyang_viewer.py
 - 이미 있는 장소의 새 표기: `aliases.csv`에만 추가
 - 반영: `python parse_posts.py`로 `posts_temp.json`을 다시 만든다. 사전이 잘못되면(중복, 없는 장소 참조, `gu` 누락) 실행 시 에러로 알려 준다.
 - 매칭 규칙: 제목 속에 alias가 들어 있으면 매칭(긴 alias 우선). 제목이 alias의 축약형일 때는 지역명이 아니고 한 장소로만 특정될 때만 매칭한다. 애매하면 미매핑으로 둔다.
-- 테스트: `python -m unittest discover -s tests -v` (이 폴더에서 실행)
+- 테스트: `python -m unittest discover -s tests -v` (`app_creator/`에서 실행)
 
 ## 날짜·시간 표기
 
