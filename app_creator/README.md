@@ -35,8 +35,6 @@ app_creator/
 └─ archive/             보관용 옛 폴더·파일 (작업 대상 아님, archive/README.md 참고)
 ```
 
-`archive/`는 GitHub에는 있고, 작업하는 PC에서는 `git sparse-checkout`으로 가려 둘 수 있다. 되살리는 법은 `archive/README.md`에 적어 두었다.
-
 ## 크롤링 소스 관리
 
 수집 대상 카페·게시판은 `crawlers/boards.py` 한 곳에서 정한다. 현재 두 카페를 수집한다.

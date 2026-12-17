@@ -12,17 +12,3 @@
 | `posts.json` | 2026-05 말 | 파싱 결과 샘플 256건(`city, created, dataid, std_name, title, venue_candidate`). 지금의 `posts_sample.json`과는 다른 옛 포맷 |
 | `region_analysis/` | 2026-05 말 ~ 06 | 게시판·지역별 글 수 분석: 노트북, Streamlit 앱(`app.py`), 가설 검정(`analyze_hypothesis.py`), 차트, 크롤링(`crawl_boards.py`)과 그 데이터(parquet·json) |
 | `venue_dimension/` | 2026-06 ~ 12 | 장소 사전을 처음 만든 5단계 스크립트(`step1_crawl.py` → `step5_build_dimension.py`), 새 장소 수집 스크립트, 손으로 검수한 엑셀(`venues_manual_review*.xlsx`, `venue_dimension.xlsx`, `alias_mapping.xlsx` 등). 지금 장소 사전은 `parsing/data/venues.csv`·`aliases.csv`(CSV)로 관리한다 |
-
-## 이 폴더가 로컬에서 안 보이는 이유
-
-GitHub의 master에는 이 폴더가 그대로 있고, 작업하는 PC에서는 `git sparse-checkout`으로 가려 둘 수 있다(파일이 로컬에서 사라지고 `git status`에는 삭제로 뜨지 않는다).
-
-```
-# 숨기기 (저장소 루트에서)
-git sparse-checkout set --no-cone '/*' '!/app_creator/archive/'
-
-# 다시 보기
-git sparse-checkout disable
-```
-
-이 설정은 저장소 복사본마다 따로 적용된다. 새로 clone하면 `archive/`가 그대로 내려온다.
