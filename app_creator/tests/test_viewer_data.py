@@ -62,8 +62,8 @@ class DataPathTest(unittest.TestCase):
     def test_load_posts_reads_utf8_json(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "p.json"
-            path.write_text(json.dumps([{"title": "고양 매치"}], ensure_ascii=False), encoding="utf-8")
-            self.assertEqual(data.load_posts(path), [{"title": "고양 매치"}])
+            path.write_text(json.dumps([{"title": "샘플 글"}], ensure_ascii=False), encoding="utf-8")
+            self.assertEqual(data.load_posts(path), [{"title": "샘플 글"}])
 
 
 if __name__ == "__main__":

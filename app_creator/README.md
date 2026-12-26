@@ -1,8 +1,8 @@
-# 고양 매치 뷰어
+# KICKOFF
 
-고양시 축구 매칭·양도·초청 경기 게시글을 모아 보여주는 Streamlit 앱.
+수도권(서울·경기·인천) 축구 매칭·양도·초청 경기 게시글을 모아 보여주는 Streamlit 앱. "이번 주 축구, 어디서 할까? 누구랑 할까?"에 답하는 것이 목표다.
 
-데이터 파이프라인: `crawl_posts.py`(크롤링) → `parse_posts.py`(파싱) → `posts_temp.json` → `goyang_viewer.py`(뷰어)
+데이터 파이프라인: `crawl_posts.py`(크롤링) → `parse_posts.py`(파싱) → `posts_temp.json` → `kickoff.py`(뷰어)
 
 | 파일 | git 추적 | 설명 |
 |---|---|---|
@@ -18,7 +18,7 @@
 
 ```
 pip install -r requirements.txt
-streamlit run app_creator/goyang_viewer.py
+streamlit run app_creator/kickoff.py
 ```
 
 ## 폴더 구조
@@ -27,7 +27,7 @@ streamlit run app_creator/goyang_viewer.py
 app_creator/
 ├─ crawl_posts.py       크롤링 실행 → posts_raw.json
 ├─ parse_posts.py       파싱 실행 → posts_temp.json
-├─ goyang_viewer.py     Streamlit 뷰어 (진입 파일: 위젯을 그리고 흐름을 잇는다)
+├─ kickoff.py           Streamlit 뷰어 (진입 파일: 위젯을 그리고 흐름을 잇는다)
 ├─ viewer/              뷰어 부품: data(읽기)·filters(필터·KPI)·render(HTML)·style.css·updater(업데이트 실행)
 ├─ posts_sample.json    데이터 포맷 예시 (추적)
 ├─ crawlers/            카페 크롤러와 게시판 목록 (boards.py)
@@ -142,7 +142,7 @@ app_creator/
 
 1. 이 저장소(`analysis_repo`)를 GitHub에 push
 2. https://share.streamlit.io 에서 "New app" → 이 저장소 선택
-3. Main file path: `app_creator/goyang_viewer.py`
+3. Main file path: `app_creator/kickoff.py`
 4. Deploy
 
 > Vercel은 서버리스 구조라 Streamlit(WebSocket 기반 상시 서버)을 지원하지 않아 Streamlit Community Cloud로 배포한다.

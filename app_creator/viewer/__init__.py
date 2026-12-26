@@ -1,4 +1,4 @@
-"""goyang_viewer.py(Streamlit 진입 파일)가 쓰는 뷰어 부품 모음.
+"""kickoff.py(Streamlit 진입 파일)가 쓰는 뷰어 부품 모음.
 
   - data.py:    posts_temp.json(없으면 샘플)을 읽어 화면용 DataFrame으로 만든다
   - filters.py: 도시·완성도·날짜·장소·의도 필터와 KPI 집계 (순수 pandas, streamlit 없음)
