@@ -4,6 +4,7 @@ from datetime import date, timedelta
 import pandas as pd
 
 from parsing.config import TIME_BANDS
+from parsing.venue import GU_REQUIRED_SIDO
 
 VIEW_FILTERED = "필터보기"  # 날짜·시간·장소가 모두 있는 글만 (미완성 포함 선택 가능)
 VIEW_ALL = "전체보기"
@@ -25,11 +26,12 @@ def sido_label(sido: str) -> str:
 
 
 def sub_region(frame: pd.DataFrame) -> pd.Series:
-    """시군구 단계의 이름. gu가 있으면(서울·인천, 경기의 일반구 있는 시) gu, 없으면 city를 쓰고 앞에 시도 약칭을 붙인다
-    ("서울 중구", "인천 중구", "경기 하남시"). 시도나 이름이 비어 있는 글은 빈 문자열."""
+    """시군구 단계의 이름. 서울·인천(구 단위로 보는 시도)은 gu, 그 밖의 시도(경기)는 gu가 있어도 city를 쓰고
+    앞에 시도 약칭을 붙인다("서울 중구", "인천 중구", "경기 안양시"). 시도나 이름이 비어 있는 글은 빈 문자열."""
     sido = frame["sido"].fillna("")
     gu = frame["gu"].fillna("")
-    name = gu.where(gu != "", frame["city"].fillna(""))
+    use_gu = sido.isin(GU_REQUIRED_SIDO) & (gu != "")
+    name = gu.where(use_gu, frame["city"].fillna(""))
     label = sido.map(sido_label) + " " + name
     return label.where((sido != "") & (name != ""), "")
 
