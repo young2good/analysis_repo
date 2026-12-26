@@ -10,6 +10,7 @@ from collections import Counter
 from pathlib import Path
 
 import parsing
+from parsing.schema import type_problems
 
 BASE_DIR = Path(__file__).resolve().parent
 RAW_JSON = BASE_DIR / "posts_raw.json"
@@ -21,6 +22,14 @@ def main():
         posts = json.load(f)
 
     posts = parsing.enrich(posts)
+
+    # 글의 필드 계약은 parsing/schema.py다. 어긋나도 갱신이 막히지 않게 저장은 계속하고 알리기만 한다.
+    # 필드 목록이 어긋나는지는 tests/test_schema.py가 잡는다.
+    problems = type_problems(posts, limit=5)
+    if problems:
+        print("경고: 필드 값의 타입이 parsing/schema.py 정의와 다릅니다 (저장은 계속합니다):")
+        for line in problems:
+            print("  ", line)
 
     with open(OUTPUT_JSON, "w", encoding="utf-8") as f:
         json.dump(posts, f, ensure_ascii=False, indent=2)

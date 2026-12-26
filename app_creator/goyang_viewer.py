@@ -15,6 +15,8 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
+from parsing.schema import missing_fields
+
 BASE_DIR = Path(__file__).parent
 POSTS_JSON = BASE_DIR / "posts_temp.json"
 # posts_temp.json은 크롤링·파싱 산출물이라 git에서 추적하지 않는다(.gitignore).
@@ -330,7 +332,7 @@ def build_match_card(r: pd.Series, ordered_intents: list) -> str:
     title  = r["title"].replace("<", "&lt;").replace(">", "&gt;")
     closed = bool(r.get("is_closed"))
 
-    time_txt  = str(r["시간"]).strip()
+    time_txt  = str(r["match_time"]).strip()
     place_txt = str(r["std_name"] or "").strip()
     time_html  = (
         f'<span class="t">{time_txt}</span>' if time_txt
@@ -479,13 +481,23 @@ if data_path == POSTS_JSON:
 else:
     mtime_slot.caption(f"샘플 데이터입니다 (전체 글 {total_posts:,}건). 업데이트를 누르면 최신 글로 바뀝니다.")
 
+# 글의 필드 목록은 parsing/schema.py가 정한다. 뷰어는 그 필드를 계산 없이 읽기만 하므로,
+# 필드가 빠진 옛 형식 파일은 중간에 KeyError로 죽기 전에 여기서 안내하고 멈춘다.
+if not posts:
+    st.info("표시할 글이 없습니다. 위의 '데이터 업데이트'로 글을 수집해 주세요.")
+    st.stop()
+_missing = missing_fields(posts)
+if _missing:
+    st.error(
+        f"`{data_path.name}`이 옛 형식이라 읽을 수 없습니다 (없는 필드: {', '.join(_missing)}). "
+        "위의 '데이터 업데이트'를 누르거나 `python parse_posts.py`를 다시 실행해 주세요."
+    )
+    st.stop()
+
 df = pd.DataFrame(posts)
-df["경기일자"] = df["match_date"]
-df["시간"]     = df["match_time"]
-df["_dnum"]   = pd.to_numeric(df["dataid"], errors="coerce").fillna(-1)
+df["_dnum"] = pd.to_numeric(df["dataid"], errors="coerce").fillna(-1)
 df = df.sort_values(["created", "_dnum"], ascending=False).reset_index(drop=True)
-df["match_dt"] = [parse_match_date(md) for md in df["경기일자"]]
-df["start_time"] = df["start_time"].fillna("")
+df["match_dt"] = [parse_match_date(md) for md in df["match_date"]]
 all_intents = sorted(df["intent"].dropna().unique().tolist())
 
 
@@ -494,11 +506,6 @@ all_intents = sorted(df["intent"].dropna().unique().tolist())
 #   repost_of    : 접힐 글이면 대표 글의 url, 아니면 ""
 #   reposts      : 대표 글에 매달린 이전 글 목록 [{created, url, source}]
 #   repost_count : 그 건수
-# 이 필드가 없는 옛 posts_temp.json이면 묶지 않고 모든 글을 개별 글로 보여 준다(parse_posts.py를 다시 실행하면 생긴다).
-if "repost_of" not in df.columns:
-    df["repost_of"] = ""
-    df["repost_count"] = 0
-    df["reposts"] = [[] for _ in range(len(df))]
 _repost_drop_idx: list[int] = df.index[df["repost_of"] != ""].tolist()
 
 NO_CITY = "(도시 미지정)"
@@ -594,8 +601,8 @@ with st.popover("세부 필터", icon="⚙️"):
             if selected_cities
             else pd.DataFrame(columns=df.columns)
         )
-        has_date  = df_base["경기일자"].astype(str).str.strip() != ""
-        has_time  = df_base["시간"].astype(str).str.strip() != ""
+        has_date  = df_base["match_date"].astype(str).str.strip() != ""
+        has_time  = df_base["match_time"].astype(str).str.strip() != ""
         has_place = df_base["std_name"].notna() & (df_base["std_name"].astype(str).str.strip() != "")
 
         cond = pd.Series(True, index=df_base.index)
@@ -629,7 +636,7 @@ with st.popover("세부 필터", icon="⚙️"):
             else:
                 start = end = picked
             selected_dates = {
-                md for md, dt in zip(df_complete["경기일자"], match_dts)
+                md for md, dt in zip(df_complete["match_date"], match_dts)
                 if dt and start <= dt <= end
             }
             if not (start == dmin and end == dmax):
@@ -709,8 +716,8 @@ if not view.empty:
 if view_mode == "필터보기" and not view.empty:
     if selected_dates is not None:
         # 날짜 미완성 포함 시, 날짜 없는 행은 범위 필터에서 제외하지 않고 유지
-        no_date = view["경기일자"].astype(str).str.strip() == ""
-        view = view[view["경기일자"].isin(selected_dates) | no_date]
+        no_date = view["match_date"].astype(str).str.strip() == ""
+        view = view[view["match_date"].isin(selected_dates) | no_date]
     if selected_venues:
         # 장소 미완성 포함 시, 장소 없는 행은 장소 필터에서 제외하지 않고 유지
         no_place = view["std_name"].isna() | (view["std_name"].astype(str).str.strip() == "")
@@ -729,7 +736,7 @@ if view_mode == "필터보기" and not view.empty:
 # ── KPI 요약 ────────────────────────────────────
 week_end = today + timedelta(days=7)
 if not view.empty:
-    is_closed = view["is_closed"].fillna(False).astype(bool)
+    is_closed = view["is_closed"]
     open_count = int((~is_closed).sum())
     week_count = int(view["match_dt"].apply(lambda d: isinstance(d, date) and today <= d <= week_end).sum())
 else:
