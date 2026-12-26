@@ -1,4 +1,4 @@
-"""viewer/filters.py (도시·완성도·날짜·장소·의도 필터, KPI) 테스트. streamlit 없이 돈다.
+"""viewer/filters.py (지역·시간대·완성도·날짜·장소·의도 필터, KPI) 테스트. streamlit 없이 돈다.
 
 app_creator 폴더에서 실행한다:
     python -m unittest discover -s tests -v
@@ -13,13 +13,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import pandas as pd  # noqa: E402
 
 from viewer import filters  # noqa: E402
-from viewer.filters import NO_CITY, VIEW_ALL, VIEW_FILTERED  # noqa: E402
+from viewer.filters import NO_REGION, VIEW_ALL, VIEW_FILTERED  # noqa: E402
 
 
 def post(**kw):
     row = {
-        "city": "고양시", "std_name": "고양종합운동장", "match_date": "2026-12-26", "match_time": "20:00~22:00",
-        "start_time": "20:00", "match_dt": date(2026, 12, 26), "intent": "상대구함", "is_closed": False,
+        "sido": "경기도", "city": "고양시", "gu": None, "std_name": "고양종합운동장",
+        "match_date": "2026-12-26", "match_time": "20:00~22:00", "start_time": "20:00", "time_band": "저녁", "match_dt": date(2026, 12, 26), "intent": "상대구함", "is_closed": False,
         "repost_of": "", "reposts": [], "repost_count": 0,
     }
     row.update(kw)
@@ -30,27 +30,102 @@ def frame(*rows):
     return pd.DataFrame(list(rows))
 
 
-class CityTest(unittest.TestCase):
+def seoul(gu, **kw):
+    return post(sido="서울특별시", city="서울특별시", gu=gu, **kw)
+
+
+def incheon(gu, **kw):
+    return post(sido="인천광역시", city="인천광역시", gu=gu, **kw)
+
+
+def unmapped(**kw):
+    return post(sido=None, city=None, gu=None, std_name=None, **kw)
+
+
+class RegionTest(unittest.TestCase):
     def setUp(self):
-        self.df = frame(post(city="고양시"), post(city="서울"), post(city=None), post(city=""))
+        self.df = frame(
+            post(city="하남시"),          # 0 경기 하남시
+            post(city="고양시"),          # 1 경기 고양시
+            seoul("중구"),               # 2 서울 중구
+            seoul("강동구"),             # 3 서울 강동구
+            incheon("중구"),             # 4 인천 중구 (서울 중구와 이름이 같다)
+            unmapped(),                  # 5 미매핑
+        )
 
-    def test_mask_selects_listed_cities(self):
-        self.assertEqual(filters.city_mask(self.df, ["고양시"]).tolist(), [True, False, False, False])
+    def mask(self, sidos, subs=()):
+        return filters.region_mask(self.df, list(sidos), list(subs)).tolist()
 
-    def test_no_city_option_also_matches_none_and_blank(self):
-        self.assertEqual(filters.city_mask(self.df, [NO_CITY]).tolist(), [False, False, True, True])
-        self.assertEqual(filters.city_mask(self.df, ["서울", NO_CITY]).tolist(), [False, True, True, True])
+    def test_sub_region_uses_gu_when_present_else_city_with_sido_prefix(self):
+        self.assertEqual(
+            filters.sub_region(self.df).tolist(),
+            ["경기 하남시", "경기 고양시", "서울 중구", "서울 강동구", "인천 중구", ""],
+        )
 
-    def test_options_are_sorted_with_no_city_last_only_when_needed(self):
-        with_unmapped = frame(post(city="고양시"), post(city="서울"), post(city=None))  # 실제 데이터의 미매핑은 null
-        self.assertEqual(filters.city_options(with_unmapped), ["고양시", "서울", NO_CITY])
-        self.assertEqual(filters.city_options(frame(post(city="서울"), post(city="고양시"))), ["고양시", "서울"])
+    def test_same_gu_name_in_two_sidos_stays_distinguishable(self):
+        got = filters.sub_region(self.df)
+        self.assertNotEqual(got[2], got[4])
 
-    def test_rows_in_cities_is_empty_without_selection(self):
-        out = filters.rows_in_cities(self.df, [])
-        self.assertTrue(out.empty)
-        self.assertEqual(list(out.columns), list(self.df.columns))
-        self.assertEqual(len(filters.rows_in_cities(self.df, ["고양시"])), 1)
+    def test_nothing_selected_means_every_region_including_unmapped(self):
+        self.assertEqual(self.mask([]), [True] * 6)
+        self.assertEqual(self.mask([], ["서울 중구"]), [True] * 6)  # 시도 없이 시군구만 남은 상태는 무시
+
+    def test_sido_alone_selects_the_whole_sido(self):
+        self.assertEqual(self.mask(["서울특별시"]), [False, False, True, True, False, False])
+        self.assertEqual(self.mask(["서울특별시", "경기도"]), [True, True, True, True, False, False])
+
+    def test_sub_region_narrows_only_the_sido_it_belongs_to(self):
+        # 서울은 강동구만, 경기는 시군구를 안 골랐으니 경기 전체
+        self.assertEqual(self.mask(["서울특별시", "경기도"], ["서울 강동구"]), [True, True, False, True, False, False])
+
+    def test_two_sidos_with_a_same_named_gu_do_not_mix(self):
+        self.assertEqual(self.mask(["서울특별시", "인천광역시"], ["서울 중구"]), [False, False, True, False, True, False])
+        self.assertEqual(self.mask(["인천광역시"], ["인천 중구"]), [False, False, False, False, True, False])
+
+    def test_no_region_option_selects_posts_without_a_sido(self):
+        self.assertEqual(self.mask([NO_REGION]), [False, False, False, False, False, True])
+        self.assertEqual(self.mask(["서울특별시", NO_REGION]), [False, False, True, True, False, True])
+
+    def test_sido_options_follow_seoul_gyeonggi_incheon_with_no_region_last(self):
+        self.assertEqual(filters.sido_options(self.df), ["서울특별시", "경기도", "인천광역시", NO_REGION])
+        only_mapped = self.df.iloc[:5]
+        self.assertEqual(filters.sido_options(only_mapped), ["서울특별시", "경기도", "인천광역시"])
+
+    def test_unknown_sido_is_kept_after_the_known_ones(self):
+        df = frame(post(sido="세종특별자치시", city="세종시"), seoul("중구"))
+        self.assertEqual(filters.sido_options(df), ["서울특별시", "세종특별자치시"])
+        self.assertEqual(filters.sub_region(df).tolist(), ["세종특별자치시 세종시", "서울 중구"])
+
+    def test_sub_region_options_list_only_the_selected_sidos(self):
+        self.assertEqual(filters.sub_region_options(self.df, []), [])
+        self.assertEqual(filters.sub_region_options(self.df, [NO_REGION]), [])
+        self.assertEqual(filters.sub_region_options(self.df, ["서울특별시"]), ["서울 강동구", "서울 중구"])
+        self.assertEqual(
+            filters.sub_region_options(self.df, ["인천광역시", "경기도", "서울특별시"]),
+            ["서울 강동구", "서울 중구", "경기 고양시", "경기 하남시", "인천 중구"],
+        )
+
+    def test_rows_in_region_returns_a_copy_and_keeps_all_rows_when_nothing_selected(self):
+        out = filters.rows_in_region(self.df, [], [])
+        self.assertEqual(len(out), 6)
+        out["city"] = "바뀜"
+        self.assertEqual(self.df.iloc[0]["city"], "하남시")
+        self.assertEqual(len(filters.rows_in_region(self.df, ["경기도"], ["경기 고양시"])), 1)
+
+    def test_summary_text(self):
+        self.assertEqual(filters.region_summary([], []), "")
+        self.assertEqual(filters.region_summary(["서울특별시", "경기도"], []), "서울·경기")
+        self.assertEqual(filters.region_summary([NO_REGION], []), NO_REGION)
+        self.assertEqual(filters.region_summary(["경기도"], ["경기 하남시"]), "경기 하남시")
+        self.assertEqual(filters.region_summary(["경기도"], ["경기 하남시", "경기 고양시", "경기 구리시"]),
+                         "경기 하남시·경기 고양시·경기 구리시")
+        self.assertEqual(filters.region_summary(["경기도"], ["경기 하남시", "경기 고양시", "경기 구리시", "경기 김포시"]),
+                         "경기 하남시 외 3")
+
+    def test_summary_does_not_hide_a_sido_whose_sub_regions_were_not_picked(self):
+        # 서울은 전체, 경기는 고양시만 보이는 상태이므로 "경기 고양시"라고만 쓰면 거짓이 된다
+        self.assertEqual(filters.region_summary(["서울특별시", "경기도"], ["경기 고양시"]), "서울·경기 고양시")
+        self.assertEqual(filters.region_summary(["서울특별시", "경기도", NO_REGION], ["경기 고양시"]), "서울·경기 고양시·지역 미지정")
 
 
 class FoldRepostsTest(unittest.TestCase):
@@ -131,20 +206,20 @@ class ApplyFiltersTest(unittest.TestCase):
     def setUp(self):
         self.df = frame(
             post(url_id=1),                                                  # 0 완성, 저녁
-            post(url_id=2, city="서울"),                                      # 1 다른 도시
+            seoul("중구", url_id=2),                                          # 1 다른 시도
             post(url_id=3, intent="양도"),                                    # 2
             post(url_id=4, is_closed=True),                                  # 3
-            post(url_id=5, start_time="18:59", match_time="18:59~"),         # 4 19시 전
-            post(url_id=6, start_time="19:00", match_time="19:00~"),         # 5 정각
+            post(url_id=5, start_time="17:59", match_time="17:59~", time_band="낮"),    # 4 저녁 직전
+            post(url_id=6, start_time="18:00", match_time="18:00~", time_band="저녁"),  # 5 저녁 시작
             post(url_id=7, match_date="", match_dt=None),                    # 6 날짜 없음
             post(url_id=8, std_name=None),                                   # 7 장소 없음
-            post(url_id=9, start_time="", match_time=""),                    # 8 시간 없음
+            post(url_id=9, start_time="", match_time="", time_band=""),      # 8 시간 없음
         )
 
     def run_filters(self, df_complete=None, **overrides):
         args = dict(
-            view_mode=VIEW_ALL, selected_cities=["고양시"], selected_intents=[], exclude_closed=False,
-            only_evening=False, selected_dates=None, selected_venues=None,
+            view_mode=VIEW_ALL, selected_sidos=["경기도"], selected_subs=[], selected_intents=[], exclude_closed=False,
+            selected_bands=[], include_no_time=False, selected_dates=None, selected_venues=None,
         )
         args.update(overrides)
         return filters.apply_filters(self.df, df_complete, **args)
@@ -152,34 +227,50 @@ class ApplyFiltersTest(unittest.TestCase):
     def ids(self, view):
         return view["url_id"].tolist()
 
-    def test_all_mode_ignores_completeness_and_filters_by_city(self):
+    def test_all_mode_ignores_completeness_and_filters_by_region(self):
         self.assertEqual(self.ids(self.run_filters()), [1, 3, 4, 5, 6, 7, 8, 9])
 
-    def test_no_city_selected_gives_empty(self):
-        self.assertTrue(self.run_filters(selected_cities=[]).empty)
+    def test_no_region_selected_shows_every_region(self):
+        self.assertEqual(self.ids(self.run_filters(selected_sidos=[])), [1, 2, 3, 4, 5, 6, 7, 8, 9])
 
     def test_intent_and_closed_filters(self):
         self.assertEqual(self.ids(self.run_filters(selected_intents=["양도"])), [3])
         self.assertNotIn(4, self.ids(self.run_filters(exclude_closed=True)))
 
-    def test_evening_filter_keeps_19_00_and_drops_earlier_or_blank_start(self):
-        got = self.ids(self.run_filters(only_evening=True))
+    def test_time_band_filter_picks_by_band_and_drops_unknown_time(self):
+        self.assertEqual(self.ids(self.run_filters(selected_bands=["낮"])), [5])
+        evening = self.ids(self.run_filters(selected_bands=["저녁"]))
+        self.assertIn(6, evening)      # 18:00 정각부터 저녁
+        self.assertNotIn(5, evening)   # 17:59는 낮
+        self.assertNotIn(9, evening)   # 시간을 모르는 글은 빠진다
+
+    def test_several_bands_are_combined(self):
+        got = self.ids(self.run_filters(selected_bands=["낮", "저녁"]))
+        self.assertIn(5, got)
         self.assertIn(6, got)
-        self.assertNotIn(5, got)
         self.assertNotIn(9, got)
 
+    def test_all_mode_never_keeps_unknown_time_even_if_the_flag_is_on(self):
+        self.assertNotIn(9, self.ids(self.run_filters(selected_bands=["저녁"], include_no_time=True)))
+
+    def test_filtered_mode_keeps_unknown_time_only_when_it_was_let_in(self):
+        for include, expected in ((False, False), (True, True)):
+            complete = filters.complete_rows(filters.rows_in_region(self.df, ["경기도"], []), False, include, False)
+            view = self.run_filters(complete, view_mode=VIEW_FILTERED, selected_bands=["낮"], include_no_time=include)
+            self.assertEqual(9 in self.ids(view), expected, include)
+
     def test_filtered_mode_starts_from_the_complete_rows(self):
-        complete = filters.complete_rows(filters.rows_in_cities(self.df, ["고양시"]), False, False, False)
+        complete = filters.complete_rows(filters.rows_in_region(self.df, ["경기도"], []), False, False, False)
         view = self.run_filters(complete, view_mode=VIEW_FILTERED)
         self.assertEqual(self.ids(view), [1, 3, 4, 5, 6])  # 날짜·장소·시간이 비어 있는 7·8·9번은 빠진다
 
     def test_date_filter_keeps_undated_rows_that_were_let_in(self):
-        complete = filters.complete_rows(filters.rows_in_cities(self.df, ["고양시"]), True, False, False)
+        complete = filters.complete_rows(filters.rows_in_region(self.df, ["경기도"], []), True, False, False)
         view = self.run_filters(complete, view_mode=VIEW_FILTERED, selected_dates={"2026-12-30"})
         self.assertEqual(self.ids(view), [7])  # 12/30 글은 없고, 날짜 없는 7번만 남는다
 
     def test_venue_filter_keeps_placeless_rows_that_were_let_in(self):
-        complete = filters.complete_rows(filters.rows_in_cities(self.df, ["고양시"]), False, False, True)
+        complete = filters.complete_rows(filters.rows_in_region(self.df, ["경기도"], []), False, False, True)
         view = self.run_filters(complete, view_mode=VIEW_FILTERED, selected_venues=["없는경기장"])
         self.assertEqual(self.ids(view), [8])
 

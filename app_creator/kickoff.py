@@ -126,16 +126,29 @@ with st.sidebar:
              "나머지는 카드 안에 접어 둡니다.",
     )
 
+    # 지역은 시도 → 시군구 2단이고, 아무것도 고르지 않으면 전체 지역이다.
     st.markdown('<div class="side-label">📍 지역</div>', unsafe_allow_html=True)
-    cities = filters.city_options(df)
-    default_cities = ["고양시"] if "고양시" in cities else cities[:1]
-    selected_cities = st.pills(
-        "도시 선택",
-        options=cities,
+    selected_sidos = st.pills(
+        "시도 선택",
+        options=filters.sido_options(df),
         selection_mode="multi",
-        default=default_cities,
+        default=[],
+        format_func=filters.sido_label,
         label_visibility="collapsed",
-    )
+        help="아무것도 고르지 않으면 전체 지역입니다. 시도를 고르면 시군구를 고를 수 있습니다.",
+    ) or []
+    _sub_options = filters.sub_region_options(df, selected_sidos)
+    selected_subs = []
+    if _sub_options:
+        st.markdown('<div class="side-label">시군구</div>', unsafe_allow_html=True)
+        selected_subs = st.pills(
+            "시군구 선택",
+            options=_sub_options,
+            selection_mode="multi",
+            default=[],
+            label_visibility="collapsed",
+            help="시군구를 고른 시도는 그 시군구만, 고르지 않은 시도는 전체를 보여 줍니다.",
+        ) or []
 
 # 재게시 글 접기: 대표행만 남기고 하위 재게시글 제거 (이후 필터·KPI는 대표행 기준)
 df = filters.fold_reposts(df, dedup_on)
@@ -151,10 +164,17 @@ with st.popover("세부 필터", icon="⚙️"):
         label_visibility="collapsed",
     )
     exclude_closed = st.checkbox("마감된 글 제외", value=False)
-    only_evening = st.checkbox(
-        "19시 이후만", value=False,
-        help="경기 시작 시각이 19시 이후인 글만 표시합니다 (시간이 비었거나 읽을 수 없는 글은 제외)",
-    )
+
+    st.markdown('<div class="side-label">🕐 시간대</div>', unsafe_allow_html=True)
+    selected_bands = st.pills(
+        "시간대",
+        options=filters.TIME_BAND_OPTIONS,
+        selection_mode="multi",
+        default=[],
+        label_visibility="collapsed",
+        help="경기 시작 시각 기준입니다(오전 ~11:59, 낮 ~17:59, 저녁 18시부터). "
+             "아무것도 고르지 않으면 전체이고, 고르면 시간을 모르는 글은 빠집니다.",
+    ) or []
 
     if view_mode == VIEW_FILTERED:
         st.divider()
@@ -172,7 +192,7 @@ with st.popover("세부 필터", icon="⚙️"):
         include_no_place = "장소" in incomplete
 
         df_complete = filters.complete_rows(
-            filters.rows_in_cities(df, selected_cities),
+            filters.rows_in_region(df, selected_sidos, selected_subs),
             include_no_date, include_no_time, include_no_place,
         )
         valid_dts = filters.valid_match_dates(df_complete)
@@ -216,10 +236,9 @@ with st.popover("세부 필터", icon="⚙️"):
 
 # ── 활성 필터 칩 ────────────────────────────────
 chips: list[tuple[str, str, bool]] = []
-if selected_cities:
-    _head = selected_cities[0]
-    _extra = f" +{len(selected_cities) - 1}" if len(selected_cities) > 1 else ""
-    chips.append(("📍", f"{_head}{_extra}", True))
+region_label = filters.region_summary(selected_sidos, selected_subs)
+if region_label:
+    chips.append(("📍", region_label, True))
 if view_mode == VIEW_ALL:
     chips.append(("👁️", VIEW_ALL, False))
 if selected_intents and set(selected_intents) != set(all_intents):
@@ -230,8 +249,8 @@ if selected_intents and set(selected_intents) != set(all_intents):
     chips.append(("🏷️", _label, False))
 if exclude_closed:
     chips.append(("⛔", "모집중만", False))
-if only_evening:
-    chips.append(("🌙", "19시 이후", False))
+if selected_bands and set(selected_bands) != set(filters.TIME_BAND_OPTIONS):
+    chips.append(("🕐", "·".join(selected_bands), False))
 if not dedup_on and has_reposts:
     chips.append(("🔁", "재게시 글 펼침", False))
 if date_filter_label:
@@ -252,8 +271,9 @@ if chips:
 # ── 필터 적용 ───────────────────────────────────
 view = filters.apply_filters(
     df, df_complete,
-    view_mode=view_mode, selected_cities=selected_cities, selected_intents=selected_intents,
-    exclude_closed=exclude_closed, only_evening=only_evening,
+    view_mode=view_mode, selected_sidos=selected_sidos, selected_subs=selected_subs,
+    selected_intents=selected_intents, exclude_closed=exclude_closed,
+    selected_bands=selected_bands, include_no_time=include_no_time,
     selected_dates=selected_dates, selected_venues=selected_venues,
 )
 
@@ -262,10 +282,10 @@ open_count, week_count = filters.kpi_counts(view, today)
 st.markdown(render.build_kpi_row(len(view), open_count, week_count), unsafe_allow_html=True)
 
 # ── 게시글 테이블 ───────────────────────────────
-city_label = "·".join(selected_cities) if selected_cities else "없음"
+caption_region = region_label or "전체 지역"
 if view_mode == VIEW_ALL:
-    st.caption(f"[{city_label}] 전체 {len(view)}개 표시 중")
+    st.caption(f"[{caption_region}] 전체 {len(view)}개 표시 중")
 else:
     total_complete = len(df_complete) if df_complete is not None else 0
-    st.caption(f"[{city_label}] 조건 충족 {total_complete}개 중 · {len(view)}개 표시 중")
+    st.caption(f"[{caption_region}] 조건 충족 {total_complete}개 중 · {len(view)}개 표시 중")
 st.markdown(render.build_match_list(view, all_intents, today), unsafe_allow_html=True)
