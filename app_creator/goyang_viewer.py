@@ -10,8 +10,6 @@ import sys
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-import requests
-import altair as alt
 import pandas as pd
 import streamlit as st
 
@@ -22,10 +20,6 @@ POSTS_JSON = BASE_DIR / "posts_temp.json"
 # posts_temp.json은 크롤링·파싱 산출물이라 git에서 추적하지 않는다(.gitignore).
 # 아직 만들어지지 않았을 때(처음 clone한 경우 등)에는 저장소의 포맷 샘플을 대신 읽는다.
 SAMPLE_JSON = BASE_DIR / "posts_sample.json"
-GEOJSON_URL = (
-    "https://raw.githubusercontent.com/southkorea/southkorea-maps"
-    "/master/kostat/2013/json/skorea_municipalities_geo_simple.json"
-)
 
 # 카테고리(글 구분) 태그에 순서대로 배정하는 고정 색상 슬롯 (최대 8개, 이후는 마지막 슬롯 재사용)
 CATEGORICAL_SLOTS = 8
@@ -230,63 +224,6 @@ div[data-testid="stPopover"] button { border-radius: 999px; font-weight: 700; }
 .filter-chip .fc-ic { font-size: .82rem; line-height: 1; }
 </style>
 """
-
-## 지도부분 일단 hide (6/30)
-# ── 지도 ────────────────────────────────────────
-# @st.cache_resource(show_spinner="지도 데이터 로딩 중...")
-# def load_sudogwon_fc():
-#     """수도권 GeoJSON FeatureCollection 반환 (필터 + highlight 속성 추가)"""
-#     SIDO_CODE = {"11": "서울", "23": "인천", "31": "경기"}
-#     EXCLUDE   = {"옹진군", "강화군"}
-#     geojson   = requests.get(GEOJSON_URL, timeout=15).json()
-
-#     features = []
-#     for f in geojson["features"]:
-#         code = f["properties"]["code"]
-#         name = f["properties"]["name"]
-#         if code[:2] not in SIDO_CODE or name in EXCLUDE:
-#             continue
-#         features.append({
-#             "type": "Feature",
-#             "properties": {
-#                 "name":      name,
-#                 "sido":      SIDO_CODE[code[:2]],
-#                 "highlight": "고양시" if "고양" in name else "기타",
-#             },
-#             "geometry": f["geometry"],
-#         })
-#     return {"type": "FeatureCollection", "features": features}
-
-## 지도부분 일단 hide (6/30)
-# def make_map(fc: dict) -> alt.Chart:
-#     # InlineData + format=json 으로 Altair에 GeoJSON을 직접 전달 (Arrow 변환 우회)
-#     data = alt.InlineData(
-#         values=fc,
-#         format=alt.DataFormat(property="features", type="json"),
-#     )
-#     return (
-#         alt.Chart(data)
-#         .mark_geoshape(stroke="white", strokeWidth=0.6)
-#         .encode(
-#             color=alt.Color(
-#                 "properties.highlight:N",
-#                 scale=alt.Scale(
-#                     domain=["고양시", "기타"],
-#                     range=["#F78535", "#D9EFEE"],
-#                 ),
-#                 legend=None,
-#             ),
-#             tooltip=[
-#                 alt.Tooltip("properties.name:N", title="지역"),
-#                 alt.Tooltip("properties.sido:N", title="시도"),
-#             ],
-#         )
-#         .project("mercator")
-#         .properties(height=300, title="수도권 — 고양시 위치")
-#         .configure_view(stroke=None)
-#         .configure_title(fontSize=13, color="#555")
-#     )
-
 
 # ── 매치 카드 리스트 (경기 날짜별 그룹핑) ────────
 WEEKDAY_KO = ["월", "화", "수", "목", "금", "토", "일"]
@@ -722,16 +659,6 @@ if view_mode == "필터보기" and not view.empty:
         # 장소 미완성 포함 시, 장소 없는 행은 장소 필터에서 제외하지 않고 유지
         no_place = view["std_name"].isna() | (view["std_name"].astype(str).str.strip() == "")
         view = view[view["std_name"].isin(selected_venues) | no_place]
-
-## 지도부분 일단 hide (6/30)
-# ── 지도 (테이블 상단) ──────────────────────────
-# try:
-#     fc = load_sudogwon_fc()
-#     st.altair_chart(make_map(fc), width="stretch")
-# except Exception as e:
-#     st.warning(f"지도 로딩 실패: {e}")
-
-# st.divider()
 
 # ── KPI 요약 ────────────────────────────────────
 week_end = today + timedelta(days=7)
