@@ -11,9 +11,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from parsing.venue import (  # noqa: E402
     apply_mapping,
+    extract_venue_candidate,
     load_aliases,
     load_venues,
+    match_numbered,
     match_venue,
+    numbered_aliases,
     region_names,
 )
 
@@ -71,12 +74,87 @@ class MatchRuleTest(unittest.TestCase):
         self.assertIn("경기", REGIONS)
 
 
+# 구장 번호로 나뉘는 장소 검증용 작은 사전: 1구장·2구장·번호 없는 총칭 장소
+NUM_VENUES = {
+    "뚝섬1": {"city": "서울특별시", "sido": "서울특별시", "gu": "광진구"},
+    "뚝섬2": {"city": "서울특별시", "sido": "서울특별시", "gu": "광진구"},
+    "뚝섬": {"city": "서울특별시", "sido": "서울특별시", "gu": "광진구"},
+}
+NUM_ALIASES = {
+    "뚝섬한강공원1구장": "뚝섬1",
+    "뚝섬한강공원2구장": "뚝섬2",
+    "뚝섬한강공원": "뚝섬",
+}
+NUMBERED = numbered_aliases(NUM_ALIASES)
+NUM_SORTED = sorted(NUM_ALIASES, key=len, reverse=True)
+NUM_REGIONS = region_names(NUM_VENUES)
+
+
+def map_numbered(title):
+    """apply_mapping과 같은 순서(번호 alias 먼저, 없으면 후보 매칭)로 표준명을 구한다."""
+    std = match_numbered(title, NUMBERED, NUM_ALIASES)
+    if std:
+        return std
+    candidate = extract_venue_candidate(title)
+    return match_venue(candidate, NUM_SORTED, NUM_ALIASES, NUM_VENUES, NUM_REGIONS)[0]
+
+
+class NumberedAliasTest(unittest.TestCase):
+    def test_only_aliases_with_digits_are_numbered(self):
+        self.assertEqual(set(NUMBERED), {"뚝섬한강공원1구장", "뚝섬한강공원2구장"})
+
+    def test_number_picks_the_field(self):
+        self.assertEqual(map_numbered("12/20(일) 09-11시 광진구 뚝섬한강공원1구장 초청"), "뚝섬1")
+        self.assertEqual(map_numbered("12/20(일) 09-11시 광진구 뚝섬한강공원2구장 초청"), "뚝섬2")
+
+    def test_spaces_in_title_do_not_matter(self):
+        self.assertEqual(map_numbered("12/20(일) 뚝섬 한강공원 2 구장 초청"), "뚝섬2")
+        self.assertEqual(map_numbered("12/20(일) 뚝섬한강공원 2구장 초청"), "뚝섬2")
+
+    def test_no_number_falls_back_to_generic_venue(self):
+        self.assertEqual(map_numbered("12/20(일) 광진구 뚝섬한강공원 인조잔디구장 초청"), "뚝섬")
+
+    def test_longer_number_is_not_a_false_match(self):
+        # "11구장"은 1구장이 아니다
+        self.assertIsNone(match_numbered("뚝섬한강공원11구장", NUMBERED, NUM_ALIASES))
+
+    def test_no_numbered_aliases_or_empty_title(self):
+        self.assertIsNone(match_numbered("뚝섬한강공원1구장", [], NUM_ALIASES))
+        self.assertIsNone(match_numbered(None, NUMBERED, NUM_ALIASES))
+
+
 class RealDataTest(unittest.TestCase):
     def test_csv_loads_and_validates(self):
         venues = load_venues()
         aliases = load_aliases(venues)
         self.assertTrue(venues)
         self.assertTrue(aliases)
+
+    def test_gu_is_a_gu_or_gun_not_a_dong(self):
+        # 구가 없는 시는 gu를 비운다. 동·읍·면 값이 들어가면 시군구 필터가 갈라진다.
+        for std, v in load_venues().items():
+            if v["gu"]:
+                self.assertTrue(v["gu"].endswith(("구", "군")), f"{std}: gu={v['gu']!r}")
+
+    def test_numbered_field_and_generic_venue(self):
+        def std(title):
+            return apply_mapping([{"title": title}])[0]["std_name"]
+
+        self.assertEqual(std("12월13일(일) 18-20시 영롱이갈대1구장"), "영롱이갈대1구장")
+        self.assertEqual(std("12월 12일 12-14시 영롱이 갈대 1구장 매치 초청"), "영롱이갈대1구장")
+        self.assertEqual(std("12월13일(일) 18-20시 영롱이갈대2구장"), "양평누리체육공원제2축구장")
+        self.assertEqual(std("12/13(일) 20시22시 영롱이갈대구장"), "영롱이갈대구장")
+        self.assertEqual(std("12/20(일) 09:00 ~11:00 광진구 뚝섬한강공원 인조잔디구장"), "뚝섬한강공원축구장")
+        self.assertEqual(std("12/20(일) 뚝섬한강공원2구장 매칭"), "뚝섬한강공원축구장2")
+        # 기존 장소는 그대로: 양평누리 1구장·번호 없음은 제1축구장
+        self.assertEqual(std("12월 27일(일) 오전 6시 영등포 양평누리체육공원 1구장"), "양평누리체육공원제1축구장")
+
+    def test_gu_filled_only_for_cities_with_districts(self):
+        def gu(title):
+            return apply_mapping([{"title": title}])[0]["gu"]
+
+        self.assertEqual(gu("12월 20일 일요일 오후 4시 비산체육공원 초청합니다"), "동안구")
+        self.assertIsNone(gu("12월 19일 토 08~10시 의왕내손체육공원 초청합니다"))
 
     def test_region_only_title_is_unmapped(self):
         posts = apply_mapping([{"title": "12/6 파주 초청합니다"}])

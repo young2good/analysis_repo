@@ -56,11 +56,17 @@ class RegionTest(unittest.TestCase):
     def mask(self, sidos, subs=()):
         return filters.region_mask(self.df, list(sidos), list(subs)).tolist()
 
-    def test_sub_region_uses_gu_when_present_else_city_with_sido_prefix(self):
+    def test_sub_region_uses_gu_in_seoul_and_incheon_and_city_in_gyeonggi(self):
         self.assertEqual(
             filters.sub_region(self.df).tolist(),
             ["경기 하남시", "경기 고양시", "서울 중구", "서울 강동구", "인천 중구", ""],
         )
+
+    def test_gyeonggi_uses_city_even_when_the_venue_has_a_gu(self):
+        # 안양·성남처럼 일반구가 있는 시도 칩은 시까지만 보여 준다(구 값은 화면에서 쓰지 않는다)
+        df = frame(post(city="안양시", gu="동안구"), post(city="안양시", gu="만안구"), post(city="안양시"))
+        self.assertEqual(filters.sub_region(df).tolist(), ["경기 안양시"] * 3)
+        self.assertEqual(filters.sub_region_options(df, ["경기도"]), ["경기 안양시"])
 
     def test_same_gu_name_in_two_sidos_stays_distinguishable(self):
         got = filters.sub_region(self.df)
