@@ -1,27 +1,87 @@
-"""화면 필터와 KPI 집계. 위젯 값(선택한 도시·날짜 등)을 받아 DataFrame을 걸러낼 뿐 streamlit을 쓰지 않는다."""
+"""화면 필터와 KPI 집계. 위젯 값(선택한 지역·시간대·날짜 등)을 받아 DataFrame을 걸러낼 뿐 streamlit을 쓰지 않는다."""
 from datetime import date, timedelta
 
 import pandas as pd
 
+from parsing.config import TIME_BANDS
+
 VIEW_FILTERED = "필터보기"  # 날짜·시간·장소가 모두 있는 글만 (미완성 포함 선택 가능)
 VIEW_ALL = "전체보기"
 
-NO_CITY = "(도시 미지정)"
+# ── 지역 (시도 → 시군구 2단) ─────────────────────
+# 칩을 하나도 고르지 않으면 전체 지역이다. 시도를 고르면 시군구 칩이 나타나고, 시군구를 고른 시도는
+# 그 시군구만, 시군구를 고르지 않은 시도는 시도 전체를 보여 준다.
+NO_REGION = "지역 미지정"  # 장소를 못 찾아 시도가 비어 있는 글
+SIDO_SHORT = {"서울특별시": "서울", "경기도": "경기", "인천광역시": "인천"}  # 칩에 쓰는 약칭이자 표시 순서
+
+# ── 시간대 ──────────────────────────────────────
+# 구간은 파싱의 config.TIME_BANDS 한 곳에서 정한다(오전 ~11:59 / 낮 ~17:59 / 저녁 18시부터).
+TIME_BAND_OPTIONS = [name for name, _ in TIME_BANDS]
 
 
-def city_mask(frame: pd.DataFrame, selected: list) -> pd.Series:
-    mask = frame["city"].isin(selected)
-    if NO_CITY in selected:
-        mask |= frame["city"].isna() | (frame["city"] == "")
+def sido_label(sido: str) -> str:
+    """칩에 보일 시도 이름. 약칭이 없으면(그 밖의 시도, NO_REGION) 그대로 쓴다."""
+    return SIDO_SHORT.get(sido, sido)
+
+
+def sub_region(frame: pd.DataFrame) -> pd.Series:
+    """시군구 단계의 이름. gu가 있으면(서울·인천) gu, 없으면(경기) city를 쓰고 앞에 시도 약칭을 붙인다
+    ("서울 중구", "인천 중구", "경기 하남시"). 시도나 이름이 비어 있는 글은 빈 문자열."""
+    sido = frame["sido"].fillna("")
+    gu = frame["gu"].fillna("")
+    name = gu.where(gu != "", frame["city"].fillna(""))
+    label = sido.map(sido_label) + " " + name
+    return label.where((sido != "") & (name != ""), "")
+
+
+def sido_options(df: pd.DataFrame) -> list:
+    """시도 선택지(서울·경기·인천 순, 그 밖은 가나다순). 시도가 비어 있는 글이 있으면 맨 끝에 NO_REGION."""
+    present = set(df["sido"].dropna().unique()) - {""}
+    options = [s for s in SIDO_SHORT if s in present] + sorted(present - set(SIDO_SHORT))
+    if (df["sido"].isna() | (df["sido"] == "")).any():
+        options.append(NO_REGION)
+    return options
+
+
+def sub_region_options(df: pd.DataFrame, selected_sidos: list) -> list:
+    """고른 시도 안의 시군구 선택지. 시도를 안 골랐거나 NO_REGION만 골랐으면 빈 목록."""
+    sidos = [s for s in selected_sidos if s != NO_REGION]
+    if not sidos:
+        return []
+    rows = df[df["sido"].isin(sidos)]
+    order = {sido_label(s): i for i, s in enumerate(SIDO_SHORT)}
+    labels = {s for s in sub_region(rows) if s}
+    return sorted(labels, key=lambda s: (order.get(s.split(" ")[0], len(order)), s))
+
+
+def region_mask(frame: pd.DataFrame, selected_sidos: list, selected_subs: list) -> pd.Series:
+    """고른 지역의 글. 시도를 하나도 안 골랐으면 전부(전체 지역)."""
+    if not selected_sidos:
+        return pd.Series(True, index=frame.index)
+    sub = sub_region(frame)
+    mask = pd.Series(False, index=frame.index)
+    for sido in selected_sidos:
+        if sido == NO_REGION:
+            mask |= frame["sido"].isna() | (frame["sido"] == "")
+            continue
+        in_sido = frame["sido"] == sido
+        picked = [s for s in selected_subs if s.startswith(sido_label(sido) + " ")]
+        mask |= (in_sido & sub.isin(picked)) if picked else in_sido
     return mask
 
 
-def city_options(df: pd.DataFrame) -> list:
-    """도시 선택지. 도시가 비어 있는 글이 있으면 맨 끝에 NO_CITY를 붙인다."""
-    cities = sorted(df["city"].dropna().unique().tolist())
-    if (df["city"].isna() | (df["city"] == "")).any():
-        cities.append(NO_CITY)
-    return cities
+def region_summary(selected_sidos: list, selected_subs: list) -> str:
+    """고른 지역을 칩·캡션에 쓸 짧은 글로. 아무것도 안 골랐으면 빈 문자열(전체 지역).
+    시군구를 고른 시도는 그 시군구로, 안 고른 시도는 시도 이름으로 풀어 쓴다("서울·경기 고양시").
+    항목이 4개 이상이면 "경기 하남시 외 3"처럼 줄인다."""
+    parts = []
+    for sido in selected_sidos:
+        name = sido_label(sido)
+        picked = [s for s in selected_subs if s.startswith(name + " ")]
+        parts.extend(picked or [name])
+    if len(parts) > 3:
+        return f"{parts[0]} 외 {len(parts) - 1}"
+    return "·".join(parts)
 
 
 def fold_reposts(df: pd.DataFrame, dedup_on: bool) -> pd.DataFrame:
@@ -35,11 +95,9 @@ def fold_reposts(df: pd.DataFrame, dedup_on: bool) -> pd.DataFrame:
     return df
 
 
-def rows_in_cities(df: pd.DataFrame, selected_cities: list) -> pd.DataFrame:
-    """선택한 도시의 글. 도시를 하나도 고르지 않았으면 빈 표."""
-    if not selected_cities:
-        return pd.DataFrame(columns=df.columns)
-    return df[city_mask(df, selected_cities)].copy()
+def rows_in_region(df: pd.DataFrame, selected_sidos: list, selected_subs: list) -> pd.DataFrame:
+    """선택한 지역의 글. 지역을 안 골랐으면 전체."""
+    return df[region_mask(df, selected_sidos, selected_subs)].copy()
 
 
 def complete_rows(df_base: pd.DataFrame, include_no_date: bool, include_no_time: bool,
@@ -73,14 +131,14 @@ def dates_in_range(df: pd.DataFrame, start: date, end: date) -> set:
 
 
 def apply_filters(df: pd.DataFrame, df_complete: pd.DataFrame | None, *, view_mode: str,
-                  selected_cities: list, selected_intents: list, exclude_closed: bool,
-                  only_evening: bool, selected_dates: set | None, selected_venues: list | None) -> pd.DataFrame:
-    """도시·글 구분·마감·시간대, (필터보기일 때) 날짜·장소까지 적용한 화면용 표.
-    df_complete는 필터보기에서만 쓰는 complete_rows 결과다."""
-    if not selected_cities:
-        view = pd.DataFrame(columns=df.columns)
-    elif view_mode == VIEW_ALL:
-        view = df[city_mask(df, selected_cities)].copy()
+                  selected_sidos: list, selected_subs: list, selected_intents: list, exclude_closed: bool,
+                  selected_bands: list, include_no_time: bool,
+                  selected_dates: set | None, selected_venues: list | None) -> pd.DataFrame:
+    """지역·글 구분·마감·시간대, (필터보기일 때) 날짜·장소까지 적용한 화면용 표.
+    df_complete는 필터보기에서만 쓰는 complete_rows 결과다(지역은 이미 걸러져 있다).
+    시간대를 골랐을 때 시간을 모르는 글은 빠지고, 필터보기에서 "시간 미완성 포함"을 켰으면 남는다."""
+    if view_mode == VIEW_ALL:
+        view = rows_in_region(df, selected_sidos, selected_subs)
     else:  # 필터보기
         view = df_complete.copy()
 
@@ -89,8 +147,11 @@ def apply_filters(df: pd.DataFrame, df_complete: pd.DataFrame | None, *, view_mo
             view = view[view["intent"].isin(selected_intents)]
         if exclude_closed:
             view = view[~view["is_closed"]]
-        if only_evening:
-            view = view[view["start_time"] >= "19:00"]  # 시작 시간이 없으면 "" 이라 제외된다
+        if selected_bands:
+            in_band = view["time_band"].isin(selected_bands)
+            if view_mode == VIEW_FILTERED and include_no_time:
+                in_band |= view["time_band"].astype(str).str.strip() == ""
+            view = view[in_band]
 
     if view_mode == VIEW_FILTERED and not view.empty:
         if selected_dates is not None:

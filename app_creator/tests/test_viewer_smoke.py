@@ -21,7 +21,7 @@ try:
 except ImportError:  # pragma: no cover
     AppTest = None
 
-from viewer import data  # noqa: E402
+from viewer import data, filters  # noqa: E402
 
 
 @unittest.skipIf(AppTest is None, "streamlit이 설치된 환경에서만 실행한다")
@@ -31,17 +31,32 @@ class ViewerSmokeTest(unittest.TestCase):
         self.tmp = Path(self._tmp.name)
         self.addCleanup(self._tmp.cleanup)
 
-    def run_app(self, posts_json: Path, click_update=False, **patches):
-        """data.POSTS_JSON을 posts_json으로 바꿔 놓고 뷰어를 한 번 실행한다(없는 경로면 샘플을 읽는다)."""
+    def run_app(self, posts_json: Path, click_update=False, interact=None, **patches):
+        """data.POSTS_JSON을 posts_json으로 바꿔 놓고 뷰어를 한 번 실행한다(없는 경로면 샘플을 읽는다).
+        interact(at)을 주면 첫 실행 뒤에 위젯을 만지고 다시 실행한다. 같은 patch 안에서 돈다."""
         with mock.patch.object(data, "POSTS_JSON", posts_json):
             at = AppTest.from_file(str(APP_DIR / "kickoff.py"), default_timeout=90).run()
             if click_update:
                 at.button[0].click()
                 at = at.run()
+            if interact:
+                interact(at)
+                at = at.run()
         return at
 
     def texts(self, elements):
         return [str(e.value) for e in elements]
+
+    @staticmethod
+    def pills(at, label):
+        found = [b for b in at.get("button_group") if b.label == label]
+        return found[0] if found else None
+
+    def first_sido(self, at):
+        """시도 칩 중 서울·경기·인천 하나를 (원본 값, 칩에 보이는 약칭)으로. 칩의 options는 약칭으로 나온다."""
+        by_short = {short: sido for sido, short in filters.SIDO_SHORT.items()}
+        short = next(o for o in self.pills(at, "시도 선택").options if o in by_short)
+        return by_short[short], short
 
     def test_renders_the_sample_without_exceptions(self):
         at = self.run_app(self.tmp / "missing.json")
@@ -51,6 +66,41 @@ class ViewerSmokeTest(unittest.TestCase):
         self.assertIn("hero-eyebrow\">KICKOFF<", html)  # 앱 이름이 히어로에 나온다
         self.assertIn("kpi-row", html)
         self.assertTrue("match-card" in html or "empty-note" in html)
+
+    def test_region_starts_as_everywhere_and_sub_regions_follow_the_chosen_sido(self):
+        at = self.run_app(self.tmp / "missing.json")
+        self.assertTrue(any("[전체 지역]" in t for t in self.texts(at.caption)))  # 기본은 특정 도시로 고정하지 않는다
+        self.assertEqual(self.pills(at, "시도 선택").value, [])
+        self.assertIsNone(self.pills(at, "시군구 선택"))  # 시도를 고르기 전에는 시군구 칩이 없다
+
+        sido, short = self.first_sido(at)
+        at = self.run_app(self.tmp / "missing.json", interact=lambda a: self.pills(a, "시도 선택").set_value([sido]))
+        self.assertEqual(len(at.exception), 0)
+        self.assertTrue(any(f"[{short}]" in t for t in self.texts(at.caption)))
+        subs = self.pills(at, "시군구 선택")
+        self.assertIsNotNone(subs)
+        self.assertTrue(subs.options and all(o.startswith(short + " ") for o in subs.options))
+
+    def test_sub_region_and_time_band_narrow_the_list(self):
+        def pick(a):
+            self.pills(a, "시도 선택").set_value([self.first_sido(a)[0]])
+
+        def pick_sub_and_band(a):
+            pick(a)
+            a.run()
+            self.pills(a, "시군구 선택").set_value(self.pills(a, "시군구 선택").options[:1])
+            a.run()
+            self.pills(a, "시간대").set_value(["저녁"])
+
+        total = self.count_cards(self.run_app(self.tmp / "missing.json"))
+        at = self.run_app(self.tmp / "missing.json", interact=pick_sub_and_band)
+        self.assertEqual(len(at.exception), 0)
+        self.assertLessEqual(self.count_cards(at), total)
+        self.assertTrue(any("🕐" in t and "저녁" in t for t in self.texts(at.markdown)))  # 활성 필터 칩
+        self.assertEqual([c for c in at.checkbox if (c.label or "").startswith("19시")], [])  # 옛 체크박스는 없다
+
+    def count_cards(self, at):
+        return "\n".join(self.texts(at.markdown)).count('class="match-card')
 
     def test_old_format_file_is_explained_not_crashed(self):
         old = self.tmp / "old.json"
