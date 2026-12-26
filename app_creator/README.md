@@ -27,11 +27,12 @@ streamlit run app_creator/goyang_viewer.py
 app_creator/
 ├─ crawl_posts.py       크롤링 실행 → posts_raw.json
 ├─ parse_posts.py       파싱 실행 → posts_temp.json
-├─ goyang_viewer.py     Streamlit 뷰어 (진입 파일)
+├─ goyang_viewer.py     Streamlit 뷰어 (진입 파일: 위젯을 그리고 흐름을 잇는다)
+├─ viewer/              뷰어 부품: data(읽기)·filters(필터·KPI)·render(HTML)·style.css·updater(업데이트 실행)
 ├─ posts_sample.json    데이터 포맷 예시 (추적)
 ├─ crawlers/            카페 크롤러와 게시판 목록 (boards.py)
 ├─ parsing/             장소·날짜·시간·의도 파싱, 장소 사전(data/), 글 필드 계약(schema.py)
-├─ tests/               단위 테스트
+├─ tests/               단위 테스트 (뷰어 화면 스모크 테스트 포함)
 └─ archive/             보관용 옛 폴더·파일 (작업 대상 아님, archive/README.md 참고)
 ```
 
@@ -68,8 +69,8 @@ app_creator/
 - 새 카페 추가: 다음·네이버 카페면 `boards.py`에 카페 항목을 추가한다. 다른 플랫폼이면 `crawlers/`에 모듈을 만들고 `fetch_page`를 구현해 `crawl_posts.py`의 `CRAWLERS`에 등록한다 (`crawlers/__init__.py` 참고).
 - 글 식별: `(source, cafe, board_id, dataid)`. 다음 카페의 `dataid`는 게시판마다 따로 증가하므로 `dataid`만으로는 글을 구별할 수 없다.
 - `--max-pages`는 게시판 "하나당" 상한이다. 상한에 걸려 요청 기간이 잘리면 게시판별로 `⚠` 경고가 출력된다.
-- **현재는 테스트용으로 게시판당 1페이지(최신 20글)만 수집한다.** 운영값(40페이지, 전체 수집에 약 4분)은 `crawl_posts.py`의 `MAX_PAGES`와 `goyang_viewer.py`의 `crawl_pages`에 주석으로 남아 있다. 운영 전환 시 두 곳을 함께 되돌린다.
-- 테스트: `python -m unittest discover -s tests -v` (`app_creator/`에서 실행, 네트워크 없이 실행된다)
+- **현재는 테스트용으로 게시판당 1페이지(최신 20글)만 수집한다.** 운영값(40페이지, 전체 수집에 약 4분)은 `crawl_posts.py`의 `MAX_PAGES`와 `viewer/updater.py`의 `crawl_pages()`에 주석으로 남아 있다. 운영 전환 시 두 곳을 함께 되돌린다.
+- 테스트: `python -m unittest discover -s tests -v` (`app_creator/`에서 실행, 네트워크 없이 실행된다. 뷰어 스모크 테스트는 streamlit이 설치된 환경에서만 돈다)
 
 ## 장소 사전 관리
 
