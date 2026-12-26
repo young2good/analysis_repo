@@ -1,4 +1,4 @@
-"""파싱이 끝난 posts_temp.json을 읽어 화면에 보여주는 순수 뷰어.
+"""KICKOFF — 파싱이 끝난 posts_temp.json을 읽어 화면에 보여주는 순수 뷰어.
 
 데이터 생성 파이프라인: crawl_posts.py(크롤링) → parse_posts.py(파싱) → posts_temp.json
 상단 "데이터 업데이트" 버튼으로 위 파이프라인을 화면에서 직접 실행할 수 있다.
@@ -16,14 +16,14 @@ from viewer.filters import VIEW_ALL, VIEW_FILTERED
 from viewer.styles import APP_CSS
 
 # ── UI ─────────────────────────────────────────
-st.set_page_config(page_title="고양 매치", page_icon="⚽", layout="wide")
+st.set_page_config(page_title="KICKOFF · 수도권 축구 매칭", page_icon="⚽", layout="wide")
 st.markdown(APP_CSS, unsafe_allow_html=True)
 st.markdown(
     """
     <div class="app-hero">
-      <div class="hero-eyebrow">GOYANG MATCH</div>
-      <div class="hero-title">오늘 뛰고 싶다면,<br><span class="hl">고양 매치</span>에서 찾으세요</div>
-      <div class="hero-sub">고양시 축구 매칭·양도·초청 경기를 한곳에서</div>
+      <div class="hero-eyebrow">KICKOFF</div>
+      <div class="hero-title">이번 주 축구,<br><span class="hl">어디서</span> 할까? <span class="hl">누구랑</span> 할까?</div>
+      <div class="hero-sub">Find your match. Kick off.<br>서울·경기·인천 축구 매칭·양도·초청 경기를 한곳에서</div>
     </div>
     """,
     unsafe_allow_html=True,

@@ -1,4 +1,4 @@
-"""goyang_viewer.py 스모크 테스트: Streamlit AppTest로 화면을 실제로 한 번 그려 본다.
+"""kickoff.py 스모크 테스트: Streamlit AppTest로 화면을 실제로 한 번 그려 본다.
 
 네트워크·서버 없이 돈다. 데이터는 tmp 파일이나 저장소의 posts_sample.json을 쓰므로 로컬의 posts_temp.json과
 무관하다. streamlit이 없는 환경에서는 건너뛴다. "데이터 업데이트"는 run_script를 가짜로 바꿔 크롤링하지 않는다.
@@ -34,7 +34,7 @@ class ViewerSmokeTest(unittest.TestCase):
     def run_app(self, posts_json: Path, click_update=False, **patches):
         """data.POSTS_JSON을 posts_json으로 바꿔 놓고 뷰어를 한 번 실행한다(없는 경로면 샘플을 읽는다)."""
         with mock.patch.object(data, "POSTS_JSON", posts_json):
-            at = AppTest.from_file(str(APP_DIR / "goyang_viewer.py"), default_timeout=90).run()
+            at = AppTest.from_file(str(APP_DIR / "kickoff.py"), default_timeout=90).run()
             if click_update:
                 at.button[0].click()
                 at = at.run()
@@ -48,6 +48,7 @@ class ViewerSmokeTest(unittest.TestCase):
         self.assertEqual(len(at.exception), 0)
         self.assertTrue(any("샘플 데이터입니다" in t for t in self.texts(at.caption)))
         html = "\n".join(self.texts(at.markdown))
+        self.assertIn("hero-eyebrow\">KICKOFF<", html)  # 앱 이름이 히어로에 나온다
         self.assertIn("kpi-row", html)
         self.assertTrue("match-card" in html or "empty-note" in html)
 
