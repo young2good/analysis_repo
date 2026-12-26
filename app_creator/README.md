@@ -30,10 +30,30 @@ app_creator/
 ├─ goyang_viewer.py     Streamlit 뷰어 (진입 파일)
 ├─ posts_sample.json    데이터 포맷 예시 (추적)
 ├─ crawlers/            카페 크롤러와 게시판 목록 (boards.py)
-├─ parsing/             장소·날짜·시간·의도 파싱, 장소 사전(data/)
+├─ parsing/             장소·날짜·시간·의도 파싱, 장소 사전(data/), 글 필드 계약(schema.py)
 ├─ tests/               단위 테스트
 └─ archive/             보관용 옛 폴더·파일 (작업 대상 아님, archive/README.md 참고)
 ```
+
+## 글 필드 (출력 스키마)
+
+`posts_temp.json`의 글 한 건은 아래 23개 필드를 모두 가진다. 목록의 기준은 `parsing/schema.py`의 `POST_FIELDS`이고, 뷰어는 이 필드를 계산 없이 그대로 읽는다. "없음"은 JSON `null`, "빈 값"은 빈 문자열이다.
+
+| 묶음 | 필드 | 값 |
+|---|---|---|
+| 크롤링 | `source` `cafe` `board_id` `board` | 수집처(`daum_cafe`/`naver_cafe`), 카페 식별자, 게시판 id·이름 |
+| | `dataid` `url` | 게시판 안의 글 번호(문자열), 글 주소 |
+| | `title` | 제목. HTML 엔티티를 푼 값이다(원문은 `posts_raw.json`) |
+| | `created` | 작성일 `YYYY-MM-DD`. 읽지 못하면 없음 |
+| 장소 | `venue_candidate` | 제목에서 뽑은 장소 후보. 없으면 없음 |
+| | `std_name` `city` `sido` `gu` | 표준 장소명·도시·시도·구. 매핑 안 되면 없음(`gu`는 서울·인천만 값이 있다) |
+| 날짜·시간 | `match_date` `start_time` `end_time` `match_time` `time_band` | 아래 "날짜·시간 표기" 참고. 모르면 빈 값 |
+| 의도 | `intent` `is_closed` | 아래 "글 의도와 마감" 참고 |
+| 재게시 | `repost_of` `reposts` `repost_count` | 아래 "재게시 묶기" 참고 |
+
+- 필드를 더하거나 바꿀 때는 `schema.py` → 파싱 코드 → `posts_sample.json`(`parse_posts.py` 결과로 다시 생성) 순서로 맞춘다. `tests/test_schema.py`가 `enrich()` 출력과 `posts_sample.json`이 `schema.py`와 어긋나면 실패한다.
+- `parse_posts.py`는 값의 타입이 정의와 다르면 경고를 출력하고 저장은 계속한다.
+- 뷰어는 필드가 빠진 옛 형식의 `posts_temp.json`을 읽으면 어떤 필드가 없는지 알려 주고 멈춘다. "데이터 업데이트"를 누르거나 `python parse_posts.py`를 다시 실행하면 된다.
 
 ## 크롤링 소스 관리
 
@@ -107,7 +127,7 @@ app_creator/
 
 - 묶는 키: 장소(`std_name`, 없으면 `공원·구장·운동장` 같은 장소성 단어가 있는 장소 후보) + 경기 날짜 + 경기 시간 + 의도. 장소·날짜·시간 중 하나라도 비면 키를 만들지 않고 묶지 않는다.
 - 대표 글: 묶음에서 `created`가 가장 최근인 글. 같은 날이면 `dataid` 숫자가 큰 글이다. 다음 카페(14만대)와 네이버 카페(260만대)의 `dataid` 크기가 달라, 같은 날 두 카페에 올라온 경우 네이버가 대표가 된다(현재 동작).
-- 글은 하나도 지우지 않고 필드만 붙인다. 뷰어의 "재게시 글 접기"가 이 필드로 접거나 펼친다.
+- 글은 하나도 지우지 않고 필드만 붙인다. 뷰어의 "재게시 글 접기"가 이 필드로 접거나 펼친다. 이 필드가 없는 옛 `posts_temp.json`은 뷰어가 읽지 않고 다시 만들라고 안내한다(위 "글 필드 (출력 스키마)" 참고).
 
 | 필드 | 대표 글 | 접히는 글 | 해당 없음 |
 |---|---|---|---|
