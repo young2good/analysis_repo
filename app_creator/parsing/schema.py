@@ -33,7 +33,7 @@ POST_FIELDS = (
     Field("std_name", (str, NONE), "장소", "표준 장소명. 매핑 안 되면 None"),
     Field("city", (str, NONE), "장소", "도시. 매핑 안 되면 None"),
     Field("sido", (str, NONE), "장소", "시도. 매핑 안 되면 None"),
-    Field("gu", (str, NONE), "장소", "구. 서울·인천 장소만 값이 있고 나머지는 None"),
+    Field("gu", (str, NONE), "장소", "구. 서울·인천과 경기의 일반구 있는 시 장소만 값이 있고 나머지는 None"),
     # ── 날짜·시간 (parsing/datetime_parse.py) ──
     Field("match_date", (str,), "날짜·시간", "경기일 YYYY-MM-DD. 모르면 빈 문자열"),
     Field("start_time", (str,), "날짜·시간", "시작 시각 HH:MM(24시간). 모르면 빈 문자열"),

@@ -3,9 +3,14 @@
 parse_posts.py 파이프라인에서 사용한다.
 장소 사전은 parsing/data/ 의 CSV 두 개로 관리한다 (엑셀로 열어 편집 가능, UTF-8 BOM).
   - venues.csv:  std_name, city, sido, gu   표준 장소명 → 도시·시도·구
-                 (gu는 서울·인천처럼 구 단위 필터가 필요한 곳만 채운다)
+                 (gu는 서울·인천은 필수. 경기는 일반구가 있는 시(안양·성남·수원 등)만 채우고,
+                  구가 없는 시(과천·시흥·의왕 등)는 비운다. 동·읍·면 값은 넣지 않는다)
   - aliases.csv: alias, std_name        게시글 표기 변형 → 표준 장소명
 새 장소는 venues.csv에 한 줄, 표기 변형은 aliases.csv에 한 줄 추가하면 된다.
+
+구장 번호로 나뉘는 장소(뚝섬한강공원 1·2구장)는 번호가 든 alias("뚝섬한강공원1구장")를 둔다.
+번호 alias는 제목 원문(공백 제거)에서 먼저 찾고, 번호 없이 쓴 글은 번호 없는 총칭 장소
+("뚝섬한강공원축구장")로 간다.
 """
 import csv
 import re
@@ -86,6 +91,26 @@ def extract_venue_candidate(title):
     return text if text else None
 
 
+def numbered_aliases(alias_map):
+    """숫자가 든 alias(구장 번호로 나뉘는 장소의 표기)를 긴 것부터 반환한다."""
+    return sorted((a for a in alias_map if re.search(r'\d', a)), key=len, reverse=True)
+
+
+def match_numbered(title, numbered, alias_map):
+    """제목 원문에서 번호가 든 alias를 찾아 표준 장소명을 반환한다. 없으면 None.
+
+    장소 후보(extract_venue_candidate)는 "N구장"과 숫자를 지우므로 1구장과 2구장을 구별할 수 없다.
+    그래서 번호로 나뉘는 장소는 원문 제목에서 공백을 뺀 채로 먼저 찾는다.
+    """
+    if not title or not numbered:
+        return None
+    compact = re.sub(r'\s+', '', title)
+    for alias in numbered:
+        if re.sub(r'\s+', '', alias) in compact:
+            return alias_map[alias]
+    return None
+
+
 def region_names(venues):
     """venues의 city/sido/gu에서 지역명 집합을 만든다. '파주시'는 '파주'와 '파주시' 둘 다 포함한다.
 
@@ -136,10 +161,16 @@ def apply_mapping(posts):
     alias_map = load_aliases(venues)
     sorted_aliases = sorted(alias_map.keys(), key=len, reverse=True)
     regions = region_names(venues)
+    numbered = numbered_aliases(alias_map)
 
     for p in posts:
         candidate = extract_venue_candidate(p["title"])
-        std, city, sido, gu = match_venue(candidate, sorted_aliases, alias_map, venues, regions)
+        std = match_numbered(p["title"], numbered, alias_map)
+        if std:
+            v = venues[std]
+            city, sido, gu = v["city"], v["sido"], v["gu"] or None
+        else:
+            std, city, sido, gu = match_venue(candidate, sorted_aliases, alias_map, venues, regions)
         p["venue_candidate"] = candidate
         p["std_name"] = std
         p["city"] = city

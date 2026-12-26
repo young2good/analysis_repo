@@ -25,7 +25,7 @@ def sido_label(sido: str) -> str:
 
 
 def sub_region(frame: pd.DataFrame) -> pd.Series:
-    """시군구 단계의 이름. gu가 있으면(서울·인천) gu, 없으면(경기) city를 쓰고 앞에 시도 약칭을 붙인다
+    """시군구 단계의 이름. gu가 있으면(서울·인천, 경기의 일반구 있는 시) gu, 없으면 city를 쓰고 앞에 시도 약칭을 붙인다
     ("서울 중구", "인천 중구", "경기 하남시"). 시도나 이름이 비어 있는 글은 빈 문자열."""
     sido = frame["sido"].fillna("")
     gu = frame["gu"].fillna("")
