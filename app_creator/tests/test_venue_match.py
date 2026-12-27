@@ -149,6 +149,22 @@ class RealDataTest(unittest.TestCase):
         # 기존 장소는 그대로: 양평누리 1구장·번호 없음은 제1축구장
         self.assertEqual(std("12월 27일(일) 오전 6시 영등포 양평누리체육공원 1구장"), "양평누리체육공원제1축구장")
 
+    def test_hanam_complex_is_the_main_stadium_unless_a_sub_field_is_named(self):
+        def std(title):
+            return apply_mapping([{"title": title}])[0]["std_name"]
+
+        self.assertEqual(std("12월 13일 일요일 20-22시 하남종합 초청합니다"), "하남종합운동장 주경기장")
+        self.assertEqual(std("12/13(일) 오전6~8 하남종합 보조B 축구매치팀모집"), "하남종합운동장보조경기장")
+        self.assertEqual(std("2026.12.16.수/20:00~22:00/하남종합운동장 보조B"), "하남종합운동장보조경기장")
+
+    def test_tancheon_alone_is_not_guessed(self):
+        # 서울 송파의 탄천유수지와 성남의 탄천변은 다른 곳이라 '탄천'만으로는 매핑하지 않는다
+        def std(title):
+            return apply_mapping([{"title": title}])[0]["std_name"]
+
+        self.assertIsNone(std("12/13 일요일 성남 탄천변B구장 초청드립니다!"))
+        self.assertEqual(std("12월5일 토요일 14-16시 송파 탄천축구장 무료초청드립니다!"), "탄천유수지 축구장")
+
     def test_gu_filled_only_for_cities_with_districts(self):
         def gu(title):
             return apply_mapping([{"title": title}])[0]["gu"]
