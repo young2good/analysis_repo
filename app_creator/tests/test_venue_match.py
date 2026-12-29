@@ -186,14 +186,33 @@ class RealDataTest(unittest.TestCase):
 
         # 은평구민체육센터는 이미 있던 은평구립축구장의 다른 이름이라 새 장소를 만들지 않는다
         self.assertEqual(venue("12/19(토) 08~10시 은평구민체육센터 초청이요"), ("은평구립축구장", "은평구"))
-        # 수원월드컵 보조경기장은 몇 구장이라고 써도 한 장소
+        # 수원월드컵: 보조경기장과 제1인조잔디구장은 다른 장소. 둘 다 안 밝힌 "수원월드컵경기장"만으로는 고르지 않는다
         for title in ("12/12 토 06-09 수원월드컵2구장 초청합니다",
-                      "12/20 (일) 수원월드컵보조경기장 1구장(아래) 19:30 ~ 22:30 저녁 매칭팀 초청합니다"):
+                      "12/20 (일) 수원월드컵보조경기장 1구장(아래) 19:30 ~ 22:30 저녁 매칭팀 초청합니다",
+                      "12/19(토) 오전 09시 ~ 12시 수원월드컵경기장 보조2경기장 양도합니다."):
             self.assertEqual(venue(title)[0], "수원월드컵경기장보조경기장")
+        self.assertEqual(venue("2026.12.20.(일)/9-12시/수원월드컵경기장 인조1구장")[0], "수원월드컵경기장제1인조잔디구장")
+        self.assertIsNone(venue("12/20(일) 수원월드컵경기장 초청합니다")[0])
+        # 같은 "월드컵보조"라도 수원이라고 쓰면 수원, 아니면 서울 상암
+        self.assertEqual(venue("12/14 월 월드컵보조 20-22 무료초청합니다")[0], "서울월드컵경기장보조경기장")
         # 숫자가 든 장소명, 띄어쓴 표기
         self.assertEqual(venue("12/4 금 동학산 11호  20-22시 매치 초청드립니다")[0], "동학산11호 축구장")
         self.assertEqual(venue("종로구 서울 경신 고등학교 매칭 팀구합니다")[0], "경신고등학교")
         self.assertEqual(venue("12/19(토) 09:00-11:00 군포 시민체육광장 매치 초청드립니다")[0], "군포도시공사 시민체육광장")
+
+    def test_tancheonbyeon_pitches_and_eonnam_high_school(self):
+        def venue(title):
+            p = apply_mapping([{"title": title}])[0]
+            return p["std_name"], p["city"], p["gu"]
+
+        self.assertEqual(venue("12월 26일(토) 오전 8-10시 성남 탄천변a 초청합니다."),
+                         ("탄천변제1체육공원 A구장", "성남시", None))
+        self.assertEqual(venue("12/13 일요일 성남 탄천변B구장 초청드립니다!")[0], "탄천변제1체육공원 B구장")
+        self.assertEqual(venue("13일 일요일 오전 10시~12시 탄천변 축구장 b매칭구합니다")[0], "탄천변제1체육공원 B구장")
+        self.assertEqual(venue("12월 13일 일요일 탄천변제1체육공원 초청합니다")[0], "탄천변제1체육공원")   # 구장 표기 없으면 총칭
+        # 송파의 탄천축구장은 다른 장소
+        self.assertEqual(venue("12월5일 토요일 14-16시 송파 탄천축구장 무료초청드립니다!")[0], "탄천유수지 축구장")
+        self.assertEqual(venue("20일 일요일 11시~13시 언남고 무료초청"), ("언남고등학교축구장", "서울특별시", "서초구"))
 
     def test_batch4_neighbours_with_similar_names_stay_unmapped(self):
         def std(title):
@@ -216,7 +235,8 @@ class RealDataTest(unittest.TestCase):
         def std(title):
             return apply_mapping([{"title": title}])[0]["std_name"]
 
-        self.assertIsNone(std("12/13 일요일 성남 탄천변B구장 초청드립니다!"))
+        self.assertIsNone(std("12/13 일요일 18-20시 탄천 초청합니다"))
+        self.assertEqual(std("12/13 일요일 성남 탄천변B구장 초청드립니다!"), "탄천변제1체육공원 B구장")
         self.assertEqual(std("12월5일 토요일 14-16시 송파 탄천축구장 무료초청드립니다!"), "탄천유수지 축구장")
 
     def test_gu_filled_only_for_cities_with_districts(self):
