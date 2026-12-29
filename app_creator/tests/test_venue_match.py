@@ -179,6 +179,30 @@ class RealDataTest(unittest.TestCase):
         # 기흥레스피아와 모현레스피아는 다른 장소
         self.assertIsNone(std("12/19(토) 10-12시 모현레스피아 초청합니다"))
 
+    def test_batch4_alias_only_and_single_venue_cases(self):
+        def venue(title):
+            p = apply_mapping([{"title": title}])[0]
+            return p["std_name"], p["gu"]
+
+        # 은평구민체육센터는 이미 있던 은평구립축구장의 다른 이름이라 새 장소를 만들지 않는다
+        self.assertEqual(venue("12/19(토) 08~10시 은평구민체육센터 초청이요"), ("은평구립축구장", "은평구"))
+        # 수원월드컵 보조경기장은 몇 구장이라고 써도 한 장소
+        for title in ("12/12 토 06-09 수원월드컵2구장 초청합니다",
+                      "12/20 (일) 수원월드컵보조경기장 1구장(아래) 19:30 ~ 22:30 저녁 매칭팀 초청합니다"):
+            self.assertEqual(venue(title)[0], "수원월드컵경기장보조경기장")
+        # 숫자가 든 장소명, 띄어쓴 표기
+        self.assertEqual(venue("12/4 금 동학산 11호  20-22시 매치 초청드립니다")[0], "동학산11호 축구장")
+        self.assertEqual(venue("종로구 서울 경신 고등학교 매칭 팀구합니다")[0], "경신고등학교")
+        self.assertEqual(venue("12/19(토) 09:00-11:00 군포 시민체육광장 매치 초청드립니다")[0], "군포도시공사 시민체육광장")
+
+    def test_batch4_neighbours_with_similar_names_stay_unmapped(self):
+        def std(title):
+            return apply_mapping([{"title": title}])[0]["std_name"]
+
+        self.assertIsNone(std("12/15 화 18:00 응봉풋살장"))                          # 응봉체육공원과 다른 풋살장
+        self.assertIsNone(std("12.13 일요일 오전 11~13시 당산서중학교 인조잔디구장 매칭상대 구합니다"))  # 당산중과 다른 학교
+        self.assertIsNone(std("[ 일 오후 / 서대문구 신연중학교 ] 고정 매칭팀 구합니다"))
+
     def test_hanam_complex_is_the_main_stadium_unless_a_sub_field_is_named(self):
         def std(title):
             return apply_mapping([{"title": title}])[0]["std_name"]
