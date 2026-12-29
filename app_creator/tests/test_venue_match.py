@@ -149,6 +149,52 @@ class RealDataTest(unittest.TestCase):
         # 기존 장소는 그대로: 양평누리 1구장·번호 없음은 제1축구장
         self.assertEqual(std("12월 27일(일) 오전 6시 영등포 양평누리체육공원 1구장"), "양평누리체육공원제1축구장")
 
+    def test_batch3_numbered_and_lettered_fields_are_told_apart(self):
+        def std(title):
+            return apply_mapping([{"title": title}])[0]["std_name"]
+
+        # 숫자로 나뉘는 장소: 번호가 있으면 그 구장, 없으면 총칭 장소
+        self.assertEqual(std("12/12(토) 10-12 살곶이2구장 초청합니다!"), "살곶이체육공원축구장2")
+        self.assertEqual(std("12월 20일(일) / 18-20시 / 성동구 살곶이체육공원 1구장"), "살곶이체육공원축구장1")
+        self.assertEqual(std("12/19 (토) 18~20시 살곶이 축구장 초청합니다"), "살곶이체육공원축구장")
+        self.assertEqual(std("12월 27일(일) 해누리1구장 14-16시 초청합니다"), "양천해누리체육공원축구장1")
+        self.assertEqual(std("2026.12.13(일) / 16:00~18:00 / 해누리 체육공원 1축구장 풀코트 매칭 초청드립니다."),
+                         "양천해누리체육공원축구장1")
+        self.assertEqual(std("12월 12일 토요일 8-10시 해누리 인조잔디구장(매칭완료)"), "양천해누리체육공원축구장")
+        # 알파벳으로 나뉘는 장소
+        self.assertEqual(std("12/12 토요일 18~20시 용인 기흥레스피아A 초청합니다!"), "기흥레스피아 축구장(A구장)")
+        self.assertEqual(std("12월 13일 일요일 18~20 기흥레스피아b구장 초청드립니다"), "기흥레스피아 축구장(B구장)")
+        self.assertEqual(std("12월 18일 금요일 기흥레스피아 20~22시 매치 초청드립니다."), "기흥레스피아호수공원축구장")
+        # 번호가 든 장소명도 찾는다
+        self.assertEqual(std("12/19(토) 10-12, 송도문화4 축구장 초청합니다"), "글로벌파크(문화4지구) 축구장")
+
+    def test_batch3_similar_names_are_not_mixed_up(self):
+        def std(title):
+            return apply_mapping([{"title": title}])[0]["std_name"]
+
+        # 고척중학교·고척근린공원은 고척스카이돔과 다른 장소이고 아직 사전에 없다
+        self.assertEqual(std("12/20(일) 20-22시 고척스카이돔 축구장 초청합니다."), "고척스카이돔축구장")
+        self.assertIsNone(std("12/19(토) 오전 8-10시 고척중학교 9 vs 9 매치 초청 드립니다."))
+        self.assertIsNone(std("12/20(일) 13-15시 고척근린공원 매칭 초청드립니다."))
+        # 기흥레스피아와 모현레스피아는 다른 장소
+        self.assertIsNone(std("12/19(토) 10-12시 모현레스피아 초청합니다"))
+
+    def test_hanam_complex_is_the_main_stadium_unless_a_sub_field_is_named(self):
+        def std(title):
+            return apply_mapping([{"title": title}])[0]["std_name"]
+
+        self.assertEqual(std("12월 13일 일요일 20-22시 하남종합 초청합니다"), "하남종합운동장 주경기장")
+        self.assertEqual(std("12/13(일) 오전6~8 하남종합 보조B 축구매치팀모집"), "하남종합운동장보조경기장")
+        self.assertEqual(std("2026.12.16.수/20:00~22:00/하남종합운동장 보조B"), "하남종합운동장보조경기장")
+
+    def test_tancheon_alone_is_not_guessed(self):
+        # 서울 송파의 탄천유수지와 성남의 탄천변은 다른 곳이라 '탄천'만으로는 매핑하지 않는다
+        def std(title):
+            return apply_mapping([{"title": title}])[0]["std_name"]
+
+        self.assertIsNone(std("12/13 일요일 성남 탄천변B구장 초청드립니다!"))
+        self.assertEqual(std("12월5일 토요일 14-16시 송파 탄천축구장 무료초청드립니다!"), "탄천유수지 축구장")
+
     def test_gu_filled_only_for_cities_with_districts(self):
         def gu(title):
             return apply_mapping([{"title": title}])[0]["gu"]
