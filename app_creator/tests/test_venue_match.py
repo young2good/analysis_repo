@@ -214,6 +214,10 @@ class RealDataTest(unittest.TestCase):
         self.assertEqual(venue("12월5일 토요일 14-16시 송파 탄천축구장 무료초청드립니다!")[0], "탄천유수지 축구장")
         self.assertEqual(venue("20일 일요일 11시~13시 언남고 무료초청"), ("언남고등학교축구장", "서울특별시", "서초구"))
 
+    def test_gyenam_neighbourhood_park(self):
+        p = apply_mapping([{"title": "12.12/ 12:00~14:00 / 계남근린공원 무료초청합니다!"}])[0]
+        self.assertEqual((p["std_name"], p["city"], p["gu"]), ("계남근린공원축구장", "서울특별시", "구로구"))
+
     def test_batch4_neighbours_with_similar_names_stay_unmapped(self):
         def std(title):
             return apply_mapping([{"title": title}])[0]["std_name"]
