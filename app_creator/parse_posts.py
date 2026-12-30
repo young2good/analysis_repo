@@ -40,10 +40,13 @@ def main():
     intents = Counter(p["intent"] for p in posts)
     folded = sum(1 for p in posts if p["repost_of"])
     repost_groups = sum(1 for p in posts if p["repost_count"])
+    similar_cards = sum(1 for p in posts if p["similar_count"])
+    similar_folded = sum(p["similar_count"] for p in posts)
 
     print(f"saved: {OUTPUT_JSON}")
     print(f"total: {len(posts)} / 고양시: {goyang} / 미매핑: {unmapped} / 마감: {closed}")
     print(f"재게시: {repost_groups}개 그룹에서 {folded}건이 대표 글 밑으로 접힘")
+    print(f"비슷한 경기: {similar_cards}개 카드 밑에 {similar_folded}건이 접힘(그 글의 재게시 포함)")
     print("의도 분류:", dict(intents))
 
 

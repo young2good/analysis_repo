@@ -1,5 +1,6 @@
 """화면에 그릴 HTML 문자열을 만든다 (매치 카드·날짜 헤더·활성 필터 칩·KPI). streamlit을 쓰지 않는다."""
 from datetime import date, timedelta
+from html import escape
 
 import pandas as pd
 
@@ -35,19 +36,40 @@ def _short_date(iso: str) -> str:
         return str(iso)
 
 
-def build_dups_details(reposts: list) -> str:
-    """재게시 목록을 <details>로 접어 반환. 없으면 빈 문자열."""
-    if not reposts:
+def _fold_rows(items: list, ordered_intents: list) -> str:
+    """접힌 글 한 줄씩: 작성일·출처, 글 구분 배지, 제목(글 링크). 제목은 HTML로 읽히지 않게 이스케이프한다."""
+    rows = ""
+    for d in items:
+        intent = d.get("intent") or ""
+        badge = (
+            f'<span class="badge {intent_badge_class(intent, ordered_intents)}">{escape(intent)}</span>'
+            if intent else ""
+        )
+        rows += (
+            f'<a class="dup-row" href="{escape(str(d["url"]))}" target="_blank">'
+            f'<span class="dup-meta">{_short_date(d["created"])} · {escape(str(d["source"]))}</span>'
+            f'{badge}<span class="dup-title">{escape(str(d.get("title") or ""))}</span></a>'
+        )
+    return rows
+
+
+def _fold_details(items: list, ordered_intents: list, summary: str, extra_class: str = "") -> str:
+    if not items:
         return ""
-    rows = "".join(
-        f'<a href="{d["url"]}" target="_blank">{_short_date(d["created"])} · {d["source"]}</a>'
-        for d in reposts
-    )
     return (
-        f'<details class="mc-dups">'
-        f'<summary>같은 경기로 이전에 {len(reposts)}번 더 올라왔어요</summary>'
-        f'{rows}</details>'
+        f'<details class="mc-dups{extra_class}"><summary>{summary}</summary>'
+        f'{_fold_rows(items, ordered_intents)}</details>'
     )
+
+
+def build_dups_details(reposts: list, ordered_intents: list = ()) -> str:
+    """같은 경기로 접힌 글(재게시) 목록을 <details>로 접어 반환. 없으면 빈 문자열."""
+    return _fold_details(reposts, ordered_intents, f"같은 경기로 이전에 {len(reposts)}번 더 올라왔어요")
+
+
+def build_similar_details(similars: list, ordered_intents: list = ()) -> str:
+    """비슷한 경기(장소·경기일·시간은 같고 글 구분만 다른 글) 목록을 <details>로 접어 반환. 없으면 빈 문자열."""
+    return _fold_details(similars, ordered_intents, f"비슷한 경기 {len(similars)}건", " mc-similar")
 
 
 def build_match_card(r: pd.Series, ordered_intents: list) -> str:
@@ -76,7 +98,11 @@ def build_match_card(r: pd.Series, ordered_intents: list) -> str:
         else ' <span class="badge badge-open">모집중</span>'
     )
 
-    dups_html = build_dups_details(r.get("reposts") or [])
+    # 같은 경기로 접힌 글 아래에 비슷한 경기 블록이 온다
+    dups_html = (
+        build_dups_details(r.get("reposts") or [], ordered_intents)
+        + build_similar_details(r.get("similars") or [], ordered_intents)
+    )
 
     return f"""
     <div class="match-card{' closed' if closed else ''}">

@@ -59,23 +59,60 @@ class DayHeaderTest(unittest.TestCase):
         self.assertNotIn("day-chip", render.day_header_label(date(2026, 12, 25), self.TODAY))
 
 
+def folded(url, created="2026-12-15", source="daum_cafe", title="12/26 용마폭포공원축구장", intent="상대구함"):
+    """카드 안에 접힌 글 한 건(reposts·similars의 항목)."""
+    return {"created": created, "url": url, "source": source, "title": title, "intent": intent}
+
+
 class DupsDetailsTest(unittest.TestCase):
     def test_no_reposts_gives_empty_string(self):
         self.assertEqual(render.build_dups_details([]), "")
 
-    def test_lists_each_repost_with_short_date_and_link(self):
+    def test_lists_each_repost_with_short_date_title_and_link(self):
         html = render.build_dups_details([
-            {"created": "2026-12-15", "url": "https://a/1", "source": "daum_cafe"},
-            {"created": "2026-12-09", "url": "https://a/2", "source": "naver_cafe"},
-        ])
+            folded("https://a/1", title="첫 글"),
+            folded("https://a/2", created="2026-12-09", source="naver_cafe", title="둘째 글"),
+        ], INTENTS)
         self.assertIn("2번 더 올라왔어요", html)
         self.assertIn('href="https://a/1"', html)
         self.assertIn("12/15 · daum_cafe", html)
         self.assertIn("12/9 · naver_cafe", html)
+        self.assertEqual(html.count('class="dup-row"'), 2)  # 접힌 글마다 한 줄
+        self.assertIn("첫 글", html)
+        self.assertIn("둘째 글", html)
+
+    def test_each_row_shows_its_intent_badge(self):
+        html = render.build_dups_details([folded("https://a/1", intent="양도")], INTENTS)
+        self.assertIn('badge badge-cat-2">양도', html)
 
     def test_unreadable_date_is_shown_as_is(self):
-        html = render.build_dups_details([{"created": None, "url": "https://a/1", "source": "daum_cafe"}])
+        html = render.build_dups_details([folded("https://a/1", created=None)])
         self.assertIn("None · daum_cafe", html)
+
+    def test_title_and_url_cannot_inject_html(self):
+        html = render.build_dups_details([folded('https://a/1"><script>', title="<b>글</b> & 글")])
+        self.assertNotIn("<script>", html)
+        self.assertNotIn("<b>", html)
+        self.assertIn("&lt;b&gt;글&lt;/b&gt; &amp; 글", html)
+
+    def test_a_row_without_a_title_still_renders(self):
+        self.assertIn('class="dup-row"', render.build_dups_details([{"created": "2026-12-15", "url": "u", "source": "daum_cafe"}]))
+
+
+class SimilarDetailsTest(unittest.TestCase):
+    def test_no_similars_gives_empty_string(self):
+        self.assertEqual(render.build_similar_details([]), "")
+
+    def test_lists_each_similar_post_with_its_intent(self):
+        html = render.build_similar_details([
+            folded("https://a/1", intent="기타", title="기타 글"),
+            folded("https://a/2", intent="양도", title="양도 글"),
+        ], INTENTS)
+        self.assertIn("비슷한 경기 2건", html)
+        self.assertIn("mc-similar", html)
+        self.assertEqual(html.count('class="dup-row"'), 2)
+        self.assertIn(">기타<", html)
+        self.assertIn('badge badge-cat-2">양도', html)
 
 
 class MatchCardTest(unittest.TestCase):
@@ -102,9 +139,20 @@ class MatchCardTest(unittest.TestCase):
         self.assertNotIn("<b>", html)
 
     def test_reposts_render_a_details_block(self):
-        reposts = [{"created": "2026-12-15", "url": "https://a/1", "source": "daum_cafe"}]
+        reposts = [folded("https://a/1")]
         self.assertIn("mc-dups", render.build_match_card(card_row(reposts=reposts), INTENTS))
         self.assertNotIn("mc-dups", render.build_match_card(card_row(), INTENTS))
+
+    def test_similar_block_comes_after_the_same_match_block(self):
+        html = render.build_match_card(
+            card_row(reposts=[folded("https://a/1")], similars=[folded("https://a/2", intent="기타")]), INTENTS)
+        self.assertLess(html.index("같은 경기로 이전에 1번 더 올라왔어요"), html.index("비슷한 경기 1건"))
+
+    def test_similar_block_alone_and_card_without_the_field(self):
+        html = render.build_match_card(card_row(similars=[folded("https://a/2", intent="기타")]), INTENTS)
+        self.assertIn("비슷한 경기 1건", html)
+        self.assertNotIn("같은 경기로 이전에", html)
+        self.assertNotIn("비슷한 경기", render.build_match_card(card_row(), INTENTS))  # similars 열이 없는 행도 그려진다
 
 
 class MatchListTest(unittest.TestCase):

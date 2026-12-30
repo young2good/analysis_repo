@@ -10,7 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import parsing  # noqa: E402
-from parsing.repost import mark_reposts, repost_key, venue_token  # noqa: E402
+from parsing.repost import mark_reposts, mark_similar, repost_key, slot_key, venue_token  # noqa: E402
 
 
 def post(url, created="2026-12-10", dataid="100", source="daum_cafe", std_name="불암산스포츠타운축구장",
@@ -18,8 +18,13 @@ def post(url, created="2026-12-10", dataid="100", source="daum_cafe", std_name="
     return {
         "url": url, "created": created, "dataid": dataid, "source": source,
         "std_name": std_name, "venue_candidate": candidate,
-        "match_date": date, "match_time": time, "intent": intent,
+        "match_date": date, "match_time": time, "intent": intent, "title": f"제목 {url}",
     }
+
+
+def entry(url, created="2026-12-10", source="daum_cafe", intent="상대구함"):
+    """접힌 글 목록의 한 항목. post()로 만든 글에서 나오는 모양이다."""
+    return {"created": created, "url": url, "source": source, "title": f"제목 {url}", "intent": intent}
 
 
 class VenueTokenTest(unittest.TestCase):
@@ -44,6 +49,12 @@ class VenueTokenTest(unittest.TestCase):
         self.assertIsNone(repost_key(post("a", date="")))
         self.assertIsNone(repost_key(post("a", time="")))
 
+    def test_slot_key_ignores_intent_but_repost_key_does_not(self):
+        a, b = post("a", intent="상대구함"), post("b", intent="기타")
+        self.assertEqual(slot_key(a), slot_key(b))
+        self.assertNotEqual(repost_key(a), repost_key(b))
+        self.assertIsNone(slot_key(post("c", time="")))
+
 
 class MarkRepostsTest(unittest.TestCase):
     def test_newest_post_is_representative(self):
@@ -52,7 +63,7 @@ class MarkRepostsTest(unittest.TestCase):
         mark_reposts([old, new])
         self.assertEqual(new["repost_of"], "")
         self.assertEqual(new["repost_count"], 1)
-        self.assertEqual(new["reposts"], [{"created": "2026-12-08", "url": "old", "source": "daum_cafe"}])
+        self.assertEqual(new["reposts"], [entry("old", created="2026-12-08")])  # 제목·글 구분까지 담긴다
         self.assertEqual(old["repost_of"], "new")
         self.assertEqual((old["repost_count"], old["reposts"]), (0, []))
 
@@ -125,6 +136,167 @@ class MarkRepostsTest(unittest.TestCase):
         first = [dict(p) for p in posts]
         mark_reposts(posts)
         self.assertEqual(posts, first)
+
+
+def grouped(posts):
+    """같은 경기 → 비슷한 경기 순으로 묶는다(enrich가 하는 순서)."""
+    return mark_similar(mark_reposts(posts))
+
+
+def visible(posts):
+    """카드로 보이는 글의 url (어느 쪽으로도 접히지 않은 글)."""
+    return [p["url"] for p in posts if not p["repost_of"] and not p["similar_of"]]
+
+
+class MarkSimilarTest(unittest.TestCase):
+    def test_etc_post_folds_under_the_specific_one_when_the_specific_is_newer(self):
+        etc = post("etc", created="2026-12-08", intent="기타")
+        host = post("host", created="2026-12-10", intent="상대구함")
+        grouped([etc, host])
+        self.assertEqual((host["similar_of"], host["similar_count"]), ("", 1))
+        self.assertEqual(host["similars"], [entry("etc", created="2026-12-08", intent="기타")])
+        self.assertEqual((etc["similar_of"], etc["similar_count"], etc["similars"]), ("host", 0, []))
+        self.assertEqual(visible([etc, host]), ["host"])
+
+    def test_the_newest_post_is_the_card_even_when_its_intent_is_etc(self):
+        host = post("host", created="2026-12-08", intent="상대구함")
+        etc = post("etc", created="2026-12-10", intent="기타")
+        grouped([host, etc])
+        self.assertEqual(etc["similars"], [entry("host", created="2026-12-08", intent="상대구함")])
+        self.assertEqual((host["similar_of"], etc["similar_of"]), ("etc", ""))
+        self.assertEqual(visible([host, etc]), ["etc"])
+
+    def test_same_day_uses_post_number_across_sources(self):
+        # 다음 글(기타)과 네이버 글(상대구함)이 같은 날이면 번호가 큰 네이버가 카드다(같은 경기 묶기와 같은 규칙)
+        etc = post("etc", source="daum_cafe", dataid="67623", intent="기타")
+        host = post("host", source="naver_cafe", dataid="2624930", intent="상대구함")
+        grouped([etc, host])
+        self.assertEqual((host["similar_count"], etc["similar_of"]), (1, "host"))
+
+    def test_reposts_of_the_folded_group_come_along_newest_first(self):
+        host = post("host", created="2026-12-10", intent="상대구함")
+        etc_old = post("etc_old", created="2026-12-06", dataid="1", intent="기타")
+        etc_new = post("etc_new", created="2026-12-08", dataid="2", intent="기타")  # etc_old의 재게시
+        grouped([host, etc_old, etc_new])
+        # 기타 묶음의 대표는 etc_new이고 etc_old는 그 재게시라, 둘 다 host 카드의 비슷한 경기로 접힌다
+        self.assertEqual([s["url"] for s in host["similars"]], ["etc_new", "etc_old"])
+        self.assertEqual(host["similar_count"], 2)
+        self.assertEqual(etc_new["similar_of"], "host")
+        self.assertEqual(etc_old["repost_of"], "etc_new")  # 같은 경기 표시는 그대로 두고, 카드 밑에 함께 숨는다
+        self.assertEqual(visible([host, etc_old, etc_new]), ["host"])
+
+    def test_cards_own_reposts_stay_in_the_same_match_block(self):
+        host_old = post("host_old", created="2026-12-07", dataid="1", intent="상대구함")
+        host_new = post("host_new", created="2026-12-10", dataid="2", intent="상대구함")
+        etc = post("etc", created="2026-12-09", intent="기타")
+        grouped([host_old, host_new, etc])
+        self.assertEqual([r["url"] for r in host_new["reposts"]], ["host_old"])
+        self.assertEqual([s["url"] for s in host_new["similars"]], ["etc"])
+        self.assertEqual(visible([host_old, host_new, etc]), ["host_new"])
+
+    def test_completely_different_intents_are_similar_too(self):
+        # "초청합니다"(상대구함)와 "양도합니다"(양도)는 의도가 아예 다르지만 같은 자리의 글이다
+        host = post("host", created="2026-12-08", intent="상대구함")
+        transfer = post("transfer", created="2026-12-10", intent="양도")
+        grouped([host, transfer])
+        self.assertEqual(transfer["similars"], [entry("host", created="2026-12-08", intent="상대구함")])
+        self.assertEqual((host["similar_of"], transfer["similar_of"], transfer["similar_count"]), ("transfer", "", 1))
+        self.assertEqual(visible([host, transfer]), ["transfer"])
+
+    def test_three_intents_in_one_slot_fold_into_the_newest_card(self):
+        host = post("host", created="2026-12-08", dataid="1", intent="상대구함")
+        transfer = post("transfer", created="2026-12-09", dataid="2", intent="양도")
+        etc = post("etc", created="2026-12-10", dataid="3", intent="기타")
+        seeking = post("seeking", created="2026-12-07", dataid="4", intent="초청원함")
+        posts = [host, transfer, etc, seeking]
+        grouped(posts)
+        self.assertEqual(visible(posts), ["etc"])
+        self.assertEqual([s["url"] for s in etc["similars"]], ["transfer", "host", "seeking"])  # 최신순
+        self.assertEqual([s["intent"] for s in etc["similars"]], ["양도", "상대구함", "초청원함"])
+        self.assertEqual(etc["similar_count"], 3)
+        for folded in (host, transfer, seeking):
+            self.assertEqual(folded["similar_of"], "etc")
+
+    def test_similars_are_ordered_by_recency_across_groups_not_group_by_group(self):
+        # 양도 묶음의 재게시(12-09)가 상대구함 묶음의 대표(12-08)보다 최신이다
+        card = post("card", created="2026-12-10", dataid="9", intent="기타")
+        host = post("host", created="2026-12-08", dataid="5", intent="상대구함")
+        transfer_old = post("transfer_old", created="2026-12-06", dataid="1", intent="양도")
+        transfer_new = post("transfer_new", created="2026-12-09", dataid="2", intent="양도")
+        grouped([card, host, transfer_old, transfer_new])
+        self.assertEqual([s["url"] for s in card["similars"]], ["transfer_new", "host", "transfer_old"])
+
+    def test_a_folded_posts_reposts_travel_with_it_for_any_intent(self):
+        host = post("host", created="2026-12-10", dataid="9", intent="상대구함")
+        transfer_old = post("transfer_old", created="2026-12-06", dataid="1", intent="양도")
+        transfer_new = post("transfer_new", created="2026-12-08", dataid="2", intent="양도")
+        posts = [host, transfer_old, transfer_new]
+        grouped(posts)
+        self.assertEqual([s["url"] for s in host["similars"]], ["transfer_new", "transfer_old"])
+        self.assertEqual(visible(posts), ["host"])
+
+    def test_only_the_same_slot_is_similar(self):
+        host = post("host", intent="상대구함")
+        for other in (
+            post("day", date="2026-12-13", intent="기타"),
+            post("time", time="16:00~18:00", intent="기타"),
+            post("venue", std_name="다른구장", intent="기타"),
+        ):
+            grouped([host, other])
+            self.assertEqual((host["similar_count"], other["similar_of"]), (0, ""), other["url"])
+
+    def test_incomplete_slot_is_never_similar(self):
+        a, b = post("a", time="", intent="상대구함"), post("b", time="", intent="기타")
+        grouped([a, b])
+        self.assertEqual((a["similar_count"], b["similar_of"]), (0, ""))
+
+    def test_every_post_gets_the_fields_and_running_twice_gives_the_same_result(self):
+        posts = [post("host", created="2026-12-10", intent="상대구함"), post("etc", created="2026-12-08", intent="기타"),
+                 post("other", date="2026-12-20", intent="기타")]
+        grouped(posts)
+        for p in posts:
+            self.assertEqual({"similar_of", "similars", "similar_count"} - set(p), set())
+        first = [dict(p) for p in posts]
+        mark_similar(posts)
+        self.assertEqual(posts, first)
+        self.assertEqual(len(posts), 3)
+
+
+class EnrichSimilarTest(unittest.TestCase):
+    """질문에서 나온 실제 예: 같은 경기인데 한쪽 제목에만 '초청합니다'가 있다."""
+    def crawl(self):
+        return [
+            {"title": "12/12 토요일 백운공원10-12시 초청합니다", "created": "2026-12-09", "dataid": "2624930",
+             "url": "naver", "source": "naver_cafe"},
+            {"title": "12/12 토요일 백운공원 오전 10-12시", "created": "2026-12-09", "dataid": "67623",
+             "url": "daum", "source": "daum_cafe"},
+        ]
+
+    def test_enrich_folds_the_title_without_intent_under_the_other(self):
+        naver, daum = parsing.enrich(self.crawl())
+        self.assertEqual((naver["intent"], daum["intent"]), ("상대구함", "기타"))
+        self.assertEqual(naver["std_name"], daum["std_name"])
+        self.assertEqual((naver["repost_count"], daum["repost_of"]), (0, ""))  # 같은 경기는 아니다
+        self.assertEqual((naver["similar_count"], daum["similar_of"]), (1, "naver"))
+        self.assertEqual(naver["similars"][0]["title"], "12/12 토요일 백운공원 오전 10-12시")
+        self.assertEqual(naver["similars"][0]["intent"], "기타")
+
+    def test_a_later_post_becomes_the_card(self):
+        crawl = self.crawl()
+        crawl[1]["created"] = "2026-12-10"  # 의도 없는 글이 하루 뒤에 올라왔다
+        naver, daum = parsing.enrich(crawl)
+        self.assertEqual((daum["similar_count"], naver["similar_of"]), (1, "daum"))
+
+    def test_an_invite_post_and_a_transfer_post_for_the_same_slot_are_similar(self):
+        invite, transfer = parsing.enrich([
+            {"title": "12/12 토요일 백운공원10-12시 초청합니다", "created": "2026-12-09", "dataid": "2624930",
+             "url": "invite", "source": "naver_cafe"},
+            {"title": "12/12 토 10-12시 백운공원 양도합니다", "created": "2026-12-11", "dataid": "2626437",
+             "url": "transfer", "source": "naver_cafe"},
+        ])
+        self.assertEqual((invite["intent"], transfer["intent"]), ("상대구함", "양도"))
+        self.assertEqual((transfer["similar_count"], invite["similar_of"]), (1, "transfer"))
+        self.assertEqual(transfer["similars"][0]["intent"], "상대구함")
 
 
 class EnrichRepostTest(unittest.TestCase):

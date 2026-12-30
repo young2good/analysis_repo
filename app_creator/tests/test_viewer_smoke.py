@@ -21,6 +21,7 @@ try:
 except ImportError:  # pragma: no cover
     AppTest = None
 
+import parsing  # noqa: E402
 from viewer import data, filters  # noqa: E402
 
 
@@ -105,16 +106,54 @@ class ViewerSmokeTest(unittest.TestCase):
     def test_old_format_file_is_explained_not_crashed(self):
         old = self.tmp / "old.json"
         sample = json.loads(data.SAMPLE_JSON.read_text(encoding="utf-8"))
+        gone = ("repost_of", "reposts", "repost_count", "similar_of", "similars", "similar_count")
         for p in sample:
-            for key in ("repost_of", "reposts", "repost_count"):
+            for key in gone:
                 p.pop(key)
         old.write_text(json.dumps(sample, ensure_ascii=False), encoding="utf-8")
         at = self.run_app(old)
         self.assertEqual(len(at.exception), 0)
         message = "\n".join(self.texts(at.error))
         self.assertIn("옛 형식", message)
-        for key in ("repost_of", "reposts", "repost_count"):
+        for key in gone:
             self.assertIn(key, message)
+
+    def similar_pair_file(self):
+        """같은 자리에 글 구분만 다른 두 글(상대구함 최신, 기타)을 파싱해 만든 posts json."""
+        crawled = [
+            {"source": "naver_cafe", "cafe": "c", "board_id": "1", "board": "축매ㅣ인천", "dataid": "2624930",
+             "title": "12/12 토요일 백운공원10-12시 초청합니다", "created": "2026-12-10", "url": "https://n/1"},
+            {"source": "daum_cafe", "cafe": "c", "board_id": "2", "board": "인천부천 주말축구", "dataid": "67623",
+             "title": "12/12 토요일 백운공원 오전 10-12시", "created": "2026-12-09", "url": "https://d/1"},
+        ]
+        path = self.tmp / "similar.json"
+        path.write_text(json.dumps(parsing.enrich(crawled), ensure_ascii=False), encoding="utf-8")
+        return path
+
+    def test_similar_posts_fold_into_one_card_and_expand_with_the_toggle_off(self):
+        path = self.similar_pair_file()
+        at = self.run_app(path)
+        self.assertEqual(len(at.exception), 0)
+        html = "\n".join(self.texts(at.markdown))
+        self.assertEqual(self.count_cards(at), 1)
+        self.assertIn("비슷한 경기 1건", html)
+        self.assertIn("백운공원 오전 10-12시", html)  # 접힌 글의 제목이 펼침 안에 있다
+        self.assertTrue(any(c.label.startswith("재게시·비슷한 글 접기 (") for c in at.checkbox))
+
+        def fold_off(a):
+            next(c for c in a.checkbox if c.label.startswith("재게시·비슷한 글 접기")).set_value(False)
+
+        at = self.run_app(path, interact=fold_off)
+        self.assertEqual(self.count_cards(at), 2)  # 접기를 끄면 두 글이 따로 카드가 된다
+        self.assertNotIn("비슷한 경기 1건", "\n".join(self.texts(at.markdown)))  # 접힌 글이 따로 카드가 되어 블록이 없다
+        self.assertTrue(any("재게시·비슷한 글 펼침" in t for t in self.texts(at.markdown)))
+
+    def test_intent_filter_also_matches_the_post_folded_inside_a_card(self):
+        # 카드는 상대구함이고 기타 글이 그 안에 접혀 있다. 기타만 골라도 그 카드가 남는다
+        at = self.run_app(self.similar_pair_file(), interact=lambda a: self.pills(a, "글 구분").set_value(["기타"]))
+        self.assertEqual(len(at.exception), 0)
+        self.assertEqual(self.count_cards(at), 1)
+        self.assertIn("비슷한 경기 1건", "\n".join(self.texts(at.markdown)))
 
     def test_empty_file_shows_a_notice(self):
         empty = self.tmp / "empty.json"

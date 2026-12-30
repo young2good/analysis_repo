@@ -22,7 +22,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -47,7 +50,10 @@
     "is_closed": false,
     "repost_of": "https://cafe.naver.com/f-e/cafes/11367414/articles/2629114",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -72,7 +78,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -84,10 +93,10 @@
     "created": "2026-12-15",
     "url": "https://cafe.daum.net/skfootball/IxV1/141113",
     "venue_candidate": "토 은평구민체육센터 이요",
-    "std_name": null,
-    "city": null,
-    "sido": null,
-    "gu": null,
+    "std_name": "은평구립축구장",
+    "city": "서울특별시",
+    "sido": "서울특별시",
+    "gu": "은평구",
     "match_date": "2026-12-19",
     "start_time": "08:00",
     "end_time": "10:00",
@@ -96,8 +105,33 @@
     "intent": "상대구함",
     "is_closed": false,
     "repost_of": "",
-    "reposts": [],
-    "repost_count": 0
+    "reposts": [
+      {
+        "created": "2026-12-14",
+        "url": "https://cafe.daum.net/skfootball/IxV1/141051",
+        "source": "daum_cafe",
+        "title": "12/19(토) 08~10시 은평구민체육센터 초청이요",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-13",
+        "url": "https://cafe.daum.net/skfootball/IxUz/181407",
+        "source": "daum_cafe",
+        "title": "12/19(토) 08~10시 은평구민체육센터 초청이요",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-13",
+        "url": "https://cafe.daum.net/skfootball/IxV1/141028",
+        "source": "daum_cafe",
+        "title": "12/19(토) 08~10시 은평구민체육센터 초청이요",
+        "intent": "상대구함"
+      }
+    ],
+    "repost_count": 3,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -109,10 +143,10 @@
     "created": "2026-12-15",
     "url": "https://cafe.daum.net/skfootball/IxV1/141112",
     "venue_candidate": "토 용마",
-    "std_name": null,
-    "city": null,
-    "sido": null,
-    "gu": null,
+    "std_name": "용마폭포공원축구장",
+    "city": "서울특별시",
+    "sido": "서울특별시",
+    "gu": "중랑구",
     "match_date": "2026-12-19",
     "start_time": "20:00",
     "end_time": "22:00",
@@ -122,7 +156,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -134,10 +171,10 @@
     "created": "2026-12-15",
     "url": "https://cafe.daum.net/skfootball/IxUz/181513",
     "venue_candidate": "장훈고등학교",
-    "std_name": null,
-    "city": null,
-    "sido": null,
-    "gu": null,
+    "std_name": "장훈고등학교축구장",
+    "city": "서울특별시",
+    "sido": "서울특별시",
+    "gu": "영등포구",
     "match_date": "2026-12-20",
     "start_time": "",
     "end_time": "",
@@ -147,7 +184,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -172,7 +212,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -197,7 +240,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -209,10 +255,10 @@
     "created": "2026-12-15",
     "url": "https://cafe.daum.net/skfootball/IxUz/181510",
     "venue_candidate": "토 중랑물재생센터구장",
-    "std_name": null,
-    "city": null,
-    "sido": null,
-    "gu": null,
+    "std_name": "서울특별시중랑물재생센터 축구장",
+    "city": "서울특별시",
+    "sido": "서울특별시",
+    "gu": "성동구",
     "match_date": "2026-12-19",
     "start_time": "09:00",
     "end_time": "11:00",
@@ -221,8 +267,68 @@
     "intent": "상대구함",
     "is_closed": false,
     "repost_of": "",
-    "reposts": [],
-    "repost_count": 0
+    "reposts": [
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.daum.net/skfootball/IxV1/141107",
+        "source": "daum_cafe",
+        "title": "12.19(토) 09-11시 중랑물재생센터구장 초청",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-14",
+        "url": "https://cafe.daum.net/skfootball/IxUz/181427",
+        "source": "daum_cafe",
+        "title": "12.19(토) 09-11시 중랑물재생센터구장 초청",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-14",
+        "url": "https://cafe.daum.net/skfootball/IxV1/141042",
+        "source": "daum_cafe",
+        "title": "12.19(토) 09-11시 중랑물재생센터구장 초청",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-12",
+        "url": "https://cafe.daum.net/skfootball/IxUz/181384",
+        "source": "daum_cafe",
+        "title": "12.19(토) 09-11시 중랑물재생센터구장 초청",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-12",
+        "url": "https://cafe.daum.net/skfootball/IxV1/141009",
+        "source": "daum_cafe",
+        "title": "12.19(토) 09-11시 중랑물재생센터구장 초청",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-09",
+        "url": "https://cafe.daum.net/skfootball/IxUz/181323",
+        "source": "daum_cafe",
+        "title": "12.19(토) 09-11시 중랑물재생센터구장 초청",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-09",
+        "url": "https://cafe.daum.net/skfootball/IxV1/140946",
+        "source": "daum_cafe",
+        "title": "12.19(토) 09-11시 중랑물재생센터구장 초청",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-08",
+        "url": "https://cafe.daum.net/skfootball/IxV1/140837",
+        "source": "daum_cafe",
+        "title": "12.19(토) 09-11시 중랑물재생센터구장 초청",
+        "intent": "상대구함"
+      }
+    ],
+    "repost_count": 8,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -247,7 +353,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -272,7 +381,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -284,9 +396,9 @@
     "created": "2026-12-15",
     "url": "https://cafe.daum.net/skfootball/IxVG/60429",
     "venue_candidate": "토 과천관문체육공원 축구장",
-    "std_name": null,
-    "city": null,
-    "sido": null,
+    "std_name": "관문체육공원운동장",
+    "city": "과천시",
+    "sido": "경기도",
     "gu": null,
     "match_date": "2026-12-19",
     "start_time": "08:00",
@@ -295,9 +407,12 @@
     "time_band": "오전",
     "intent": "상대구함",
     "is_closed": false,
-    "repost_of": "",
+    "repost_of": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628937",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -320,9 +435,12 @@
     "time_band": "낮",
     "intent": "상대구함",
     "is_closed": false,
-    "repost_of": "",
+    "repost_of": "https://cafe.daum.net/skfootball/IxUz/181496",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -334,10 +452,10 @@
     "created": "2026-12-15",
     "url": "https://cafe.daum.net/skfootball/IxVG/60427",
     "venue_candidate": "중랑구립잔디운동장",
-    "std_name": null,
-    "city": null,
-    "sido": null,
-    "gu": null,
+    "std_name": "중랑구립잔디운동장",
+    "city": "서울특별시",
+    "sido": "서울특별시",
+    "gu": "중랑구",
     "match_date": "2026-12-19",
     "start_time": "21:00",
     "end_time": "23:00",
@@ -345,9 +463,12 @@
     "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false,
-    "repost_of": "",
+    "repost_of": "https://cafe.daum.net/skfootball/IxV1/141098",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -359,10 +480,10 @@
     "created": "2026-12-15",
     "url": "https://cafe.daum.net/skfootball/IxVG/60426",
     "venue_candidate": "초안산스타디움 녹천역 참가비 만 대 매너 환영",
-    "std_name": null,
-    "city": null,
-    "sido": null,
-    "gu": null,
+    "std_name": "초안산스포츠타운축구장",
+    "city": "서울특별시",
+    "sido": "서울특별시",
+    "gu": "노원구",
     "match_date": "2026-12-20",
     "start_time": "08:00",
     "end_time": "10:00",
@@ -370,9 +491,12 @@
     "time_band": "오전",
     "intent": "기타",
     "is_closed": false,
-    "repost_of": "",
+    "repost_of": "https://cafe.daum.net/skfootball/IxV1/141084",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -384,9 +508,9 @@
     "created": "2026-12-15",
     "url": "https://cafe.daum.net/skfootball/IxUs/136008",
     "venue_candidate": "노온정수장운동장",
-    "std_name": null,
-    "city": null,
-    "sido": null,
+    "std_name": "노온다목적운동장",
+    "city": "광명시",
+    "sido": "경기도",
     "gu": null,
     "match_date": "2026-12-20",
     "start_time": "12:00",
@@ -396,8 +520,19 @@
     "intent": "상대구함",
     "is_closed": false,
     "repost_of": "",
-    "reposts": [],
-    "repost_count": 0
+    "reposts": [
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.daum.net/skfootball/IxUs/135993",
+        "source": "daum_cafe",
+        "title": "12/20 일요일 12-14시 노온정수장운동장 초청합니다~",
+        "intent": "상대구함"
+      }
+    ],
+    "repost_count": 1,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -409,9 +544,9 @@
     "created": "2026-12-15",
     "url": "https://cafe.daum.net/skfootball/IxUs/136007",
     "venue_candidate": "시흥 장곡생활체육공원 운동장",
-    "std_name": null,
-    "city": null,
-    "sido": null,
+    "std_name": "장곡동생활체육시설",
+    "city": "시흥시",
+    "sido": "경기도",
     "gu": null,
     "match_date": "2026-12-19",
     "start_time": "10:00",
@@ -422,7 +557,10 @@
     "is_closed": false,
     "repost_of": "https://cafe.naver.com/f-e/cafes/11367414/articles/2629045",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -434,9 +572,9 @@
     "created": "2026-12-15",
     "url": "https://cafe.daum.net/skfootball/IxUs/136006",
     "venue_candidate": "안양새물구장",
-    "std_name": null,
-    "city": null,
-    "sido": null,
+    "std_name": "안양새물공원축구장",
+    "city": "안양시",
+    "sido": "경기도",
     "gu": null,
     "match_date": "2026-12-20",
     "start_time": "14:00",
@@ -447,7 +585,10 @@
     "is_closed": false,
     "repost_of": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628994",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -459,9 +600,9 @@
     "created": "2026-12-15",
     "url": "https://cafe.daum.net/skfootball/IxUs/136005",
     "venue_candidate": "마감 토 안양새물공원",
-    "std_name": null,
-    "city": null,
-    "sido": null,
+    "std_name": "안양새물공원축구장",
+    "city": "안양시",
+    "sido": "경기도",
     "gu": null,
     "match_date": "2026-12-19",
     "start_time": "08:00",
@@ -472,7 +613,10 @@
     "is_closed": true,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -497,7 +641,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -509,10 +656,10 @@
     "created": "2026-12-15",
     "url": "https://cafe.daum.net/skfootball/Uc8G/67305",
     "venue_candidate": "용담공원",
-    "std_name": null,
-    "city": null,
-    "sido": null,
-    "gu": null,
+    "std_name": "용담근린공원축구장",
+    "city": "인천광역시",
+    "sido": "인천광역시",
+    "gu": "연수구",
     "match_date": "2026-12-20",
     "start_time": "20:00",
     "end_time": "22:00",
@@ -522,7 +669,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -546,8 +696,33 @@
     "intent": "상대구함",
     "is_closed": false,
     "repost_of": "",
-    "reposts": [],
-    "repost_count": 0
+    "reposts": [
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.daum.net/skfootball/Uc8G/67282",
+        "source": "daum_cafe",
+        "title": "12/20일 14-16삼산체육관 초청합니닼",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-14",
+        "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628382",
+        "source": "naver_cafe",
+        "title": "12/20일 14-16 삼산체육관 초청합니다.",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-14",
+        "url": "https://cafe.daum.net/skfootball/Uc8G/67263",
+        "source": "daum_cafe",
+        "title": "12/20일 14-16시 삼산체육관 초청합니다.",
+        "intent": "상대구함"
+      }
+    ],
+    "repost_count": 3,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -559,10 +734,10 @@
     "created": "2026-12-15",
     "url": "https://cafe.daum.net/skfootball/Uc8G/67303",
     "venue_candidate": "백운공원 마감",
-    "std_name": null,
-    "city": null,
-    "sido": null,
-    "gu": null,
+    "std_name": "백운공원축구장",
+    "city": "인천광역시",
+    "sido": "인천광역시",
+    "gu": "부평구",
     "match_date": "2026-12-20",
     "start_time": "08:00",
     "end_time": "10:00",
@@ -572,7 +747,10 @@
     "is_closed": true,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -584,10 +762,10 @@
     "created": "2026-12-15",
     "url": "https://cafe.daum.net/skfootball/Uc8G/67302",
     "venue_candidate": "원미구장",
-    "std_name": null,
-    "city": null,
-    "sido": null,
-    "gu": null,
+    "std_name": "원미공원인조잔디구장",
+    "city": "부천시",
+    "sido": "경기도",
+    "gu": "원미구",
     "match_date": "2026-12-20",
     "start_time": "18:00",
     "end_time": "20:00",
@@ -596,8 +774,19 @@
     "intent": "상대구함",
     "is_closed": false,
     "repost_of": "",
-    "reposts": [],
-    "repost_count": 0
+    "reposts": [
+      {
+        "created": "2026-12-14",
+        "url": "https://cafe.daum.net/skfootball/Uc8G/67278",
+        "source": "daum_cafe",
+        "title": "12/20(일) 오후6-8시 원미구장 초청합니다",
+        "intent": "상대구함"
+      }
+    ],
+    "repost_count": 1,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -622,7 +811,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -634,9 +826,9 @@
     "created": "2026-12-15",
     "url": "https://cafe.daum.net/skfootball/IxV3/25683",
     "venue_candidate": "일산 별무리 장 저녁",
-    "std_name": null,
-    "city": null,
-    "sido": null,
+    "std_name": "고양어울림누리별무리경기장",
+    "city": "고양시",
+    "sido": "경기도",
     "gu": null,
     "match_date": "2027-01-06",
     "start_time": "20:00",
@@ -645,9 +837,12 @@
     "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false,
-    "repost_of": "",
+    "repost_of": "https://cafe.daum.net/skfootball/IxV0/28113",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -672,7 +867,10 @@
     "is_closed": false,
     "repost_of": "https://cafe.naver.com/f-e/cafes/11367414/articles/2629071",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -684,10 +882,10 @@
     "created": "2026-12-15",
     "url": "https://cafe.daum.net/skfootball/IxV3/25681",
     "venue_candidate": "목 가양레포츠",
-    "std_name": null,
-    "city": null,
-    "sido": null,
-    "gu": null,
+    "std_name": "가양레포츠센터축구장",
+    "city": "서울특별시",
+    "sido": "서울특별시",
+    "gu": "강서구",
     "match_date": "2026-12-17",
     "start_time": "20:00",
     "end_time": "22:00",
@@ -697,7 +895,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -722,7 +923,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -734,9 +938,9 @@
     "created": "2026-12-15",
     "url": "https://cafe.daum.net/skfootball/IxV3/25678",
     "venue_candidate": "수 저녁 의정부 직동축구장",
-    "std_name": null,
-    "city": null,
-    "sido": null,
+    "std_name": "직동근린공원축구장",
+    "city": "의정부시",
+    "sido": "경기도",
     "gu": null,
     "match_date": "2026-12-23",
     "start_time": "20:00",
@@ -747,7 +951,10 @@
     "is_closed": false,
     "repost_of": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628676",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -759,9 +966,9 @@
     "created": "2026-12-15",
     "url": "https://cafe.daum.net/skfootball/IxV0/28113",
     "venue_candidate": "일산 별무리 장 저녁",
-    "std_name": null,
-    "city": null,
-    "sido": null,
+    "std_name": "고양어울림누리별무리경기장",
+    "city": "고양시",
+    "sido": "경기도",
     "gu": null,
     "match_date": "2027-01-06",
     "start_time": "20:00",
@@ -771,8 +978,33 @@
     "intent": "상대구함",
     "is_closed": false,
     "repost_of": "",
-    "reposts": [],
-    "repost_count": 0
+    "reposts": [
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.daum.net/skfootball/IxV3/25683",
+        "source": "daum_cafe",
+        "title": "1월6일 일산 별무리 경기장 저녁 8-11 초청 합니다.",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.daum.net/skfootball/J2LX/23621",
+        "source": "daum_cafe",
+        "title": "1월6일 일산 별무리 경기장 저녁 8-11 초청 합니다.",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.daum.net/skfootball/IxVI/16502",
+        "source": "daum_cafe",
+        "title": "1월6일 일산 별무리 경기장 저녁 8-11 초청 합니다",
+        "intent": "상대구함"
+      }
+    ],
+    "repost_count": 3,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -784,10 +1016,10 @@
     "created": "2026-12-15",
     "url": "https://cafe.daum.net/skfootball/IxV0/28112",
     "venue_candidate": "보라매구장 드립니다",
-    "std_name": null,
-    "city": null,
-    "sido": null,
-    "gu": null,
+    "std_name": "보라매공원 축구장",
+    "city": "서울특별시",
+    "sido": "서울특별시",
+    "gu": "동작구",
     "match_date": "2027-01-04",
     "start_time": "20:00",
     "end_time": "22:00",
@@ -797,7 +1029,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -822,7 +1057,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -847,7 +1085,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -859,9 +1100,9 @@
     "created": "2026-12-14",
     "url": "https://cafe.daum.net/skfootball/IxV0/28109",
     "venue_candidate": "금 하남종합 드립니다",
-    "std_name": null,
-    "city": null,
-    "sido": null,
+    "std_name": "하남종합운동장 주경기장",
+    "city": "하남시",
+    "sido": "경기도",
     "gu": null,
     "match_date": "2026-12-18",
     "start_time": "20:00",
@@ -870,9 +1111,12 @@
     "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false,
-    "repost_of": "",
+    "repost_of": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628361",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -884,9 +1128,9 @@
     "created": "2026-12-15",
     "url": "https://cafe.daum.net/skfootball/IxVI/16502",
     "venue_candidate": "일산 별무리 장 저녁",
-    "std_name": null,
-    "city": null,
-    "sido": null,
+    "std_name": "고양어울림누리별무리경기장",
+    "city": "고양시",
+    "sido": "경기도",
     "gu": null,
     "match_date": "2027-01-06",
     "start_time": "20:00",
@@ -895,9 +1139,12 @@
     "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false,
-    "repost_of": "",
+    "repost_of": "https://cafe.daum.net/skfootball/IxV0/28113",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -922,7 +1169,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -947,7 +1197,10 @@
     "is_closed": true,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "https://cafe.daum.net/skfootball/Ixcm/39907",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -972,7 +1225,10 @@
     "is_closed": false,
     "repost_of": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628822",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -997,7 +1253,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -1009,9 +1268,9 @@
     "created": "2026-12-15",
     "url": "https://cafe.daum.net/skfootball/J2LX/23621",
     "venue_candidate": "일산 별무리 장 저녁",
-    "std_name": null,
-    "city": null,
-    "sido": null,
+    "std_name": "고양어울림누리별무리경기장",
+    "city": "고양시",
+    "sido": "경기도",
     "gu": null,
     "match_date": "2027-01-06",
     "start_time": "20:00",
@@ -1020,9 +1279,12 @@
     "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false,
-    "repost_of": "",
+    "repost_of": "https://cafe.daum.net/skfootball/IxV0/28113",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -1034,9 +1296,9 @@
     "created": "2026-12-15",
     "url": "https://cafe.daum.net/skfootball/J2LX/23620",
     "venue_candidate": "시흥 장곡생활체육공원 운동장",
-    "std_name": null,
-    "city": null,
-    "sido": null,
+    "std_name": "장곡동생활체육시설",
+    "city": "시흥시",
+    "sido": "경기도",
     "gu": null,
     "match_date": "2026-12-21",
     "start_time": "20:00",
@@ -1045,9 +1307,12 @@
     "time_band": "저녁",
     "intent": "상대구함",
     "is_closed": false,
-    "repost_of": "https://cafe.naver.com/f-e/cafes/11367414/articles/2629046",
+    "repost_of": "https://cafe.naver.com/f-e/cafes/11367414/articles/2629047",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -1059,9 +1324,9 @@
     "created": "2026-12-15",
     "url": "https://cafe.daum.net/skfootball/J2LX/23619",
     "venue_candidate": "금 과천관문체육공원",
-    "std_name": null,
-    "city": null,
-    "sido": null,
+    "std_name": "관문체육공원운동장",
+    "city": "과천시",
+    "sido": "경기도",
     "gu": null,
     "match_date": "2026-12-18",
     "start_time": "20:00",
@@ -1071,8 +1336,19 @@
     "intent": "기타",
     "is_closed": false,
     "repost_of": "",
-    "reposts": [],
-    "repost_count": 0
+    "reposts": [
+      {
+        "created": "2026-12-14",
+        "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628366",
+        "source": "naver_cafe",
+        "title": "12/18 (금) 20-22 과천관문체육공원",
+        "intent": "기타"
+      }
+    ],
+    "repost_count": 1,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -1097,7 +1373,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -1122,7 +1401,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -1147,7 +1429,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -1159,10 +1444,10 @@
     "created": "2026-12-15",
     "url": "https://cafe.daum.net/skfootball/Uc8H/17124",
     "venue_candidate": "금 남동근린공원",
-    "std_name": null,
-    "city": null,
-    "sido": null,
-    "gu": null,
+    "std_name": "남동근린공원운동장",
+    "city": "인천광역시",
+    "sido": "인천광역시",
+    "gu": "남동구",
     "match_date": "2026-12-18",
     "start_time": "20:00",
     "end_time": "22:00",
@@ -1172,7 +1457,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -1197,7 +1485,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -1209,10 +1500,10 @@
     "created": "2026-12-15",
     "url": "https://cafe.daum.net/skfootball/Uc8H/17121",
     "venue_candidate": "오정구장 교환우선",
-    "std_name": null,
-    "city": null,
-    "sido": null,
-    "gu": null,
+    "std_name": "오정대공원축구장",
+    "city": "부천시",
+    "sido": "경기도",
+    "gu": "오정구",
     "match_date": "2027-01-27",
     "start_time": "",
     "end_time": "",
@@ -1222,7 +1513,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -1247,7 +1541,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -1272,7 +1569,10 @@
     "is_closed": false,
     "repost_of": "https://cafe.naver.com/f-e/cafes/11367414/articles/2629113",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -1284,10 +1584,10 @@
     "created": "2026-12-15",
     "url": "https://cafe.daum.net/skfootball/Ixcl/41580",
     "venue_candidate": "토 보라매공원 무료 양도 O",
-    "std_name": null,
-    "city": null,
-    "sido": null,
-    "gu": null,
+    "std_name": "보라매공원 축구장",
+    "city": "서울특별시",
+    "sido": "서울특별시",
+    "gu": "동작구",
     "match_date": "2026-12-19",
     "start_time": "12:00",
     "end_time": "14:00",
@@ -1297,7 +1597,10 @@
     "is_closed": false,
     "repost_of": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628826",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -1322,7 +1625,10 @@
     "is_closed": false,
     "repost_of": "https://cafe.naver.com/f-e/cafes/11367414/articles/2629113",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -1347,7 +1653,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -1375,10 +1684,37 @@
       {
         "created": "2026-12-15",
         "url": "https://cafe.daum.net/skfootball/Ixcm/39906",
-        "source": "daum_cafe"
+        "source": "daum_cafe",
+        "title": "12/19(토) 오전 10-12시 하남보조B축구장 양도합니다.(상대 X)",
+        "intent": "양도"
       }
     ],
-    "repost_count": 1
+    "repost_count": 1,
+    "similar_of": "",
+    "similars": [
+      {
+        "created": "2026-12-10",
+        "url": "https://cafe.daum.net/skfootball/IxUz/181352",
+        "source": "daum_cafe",
+        "title": "12월 19일 토요일 오전 10:00-12:00 하남 보조구장 초청합니다!",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-10",
+        "url": "https://cafe.daum.net/skfootball/IxV1/140980",
+        "source": "daum_cafe",
+        "title": "12월 19일 토요일 오전 10:00-12:00 하남 보조구장 초청합니다!",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-10",
+        "url": "https://cafe.daum.net/skfootball/IxVG/60401",
+        "source": "daum_cafe",
+        "title": "12월 19일 토요일 오전 10:00-12:00 하남 보조구장 초청합니다!",
+        "intent": "상대구함"
+      }
+    ],
+    "similar_count": 3
   },
   {
     "source": "daum_cafe",
@@ -1403,7 +1739,10 @@
     "is_closed": true,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -1428,7 +1767,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -1453,7 +1795,18 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.daum.net/skfootball/IxVI/16500",
+        "source": "daum_cafe",
+        "title": "[매칭완료][무료초청] 12월 18일 (금) 21시 구리타워 초대합니다!",
+        "intent": "상대구함"
+      }
+    ],
+    "similar_count": 1
   },
   {
     "source": "daum_cafe",
@@ -1478,7 +1831,10 @@
     "is_closed": false,
     "repost_of": "https://cafe.daum.net/skfootball/Ixcl/41577",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -1501,9 +1857,12 @@
     "time_band": "오전",
     "intent": "양도",
     "is_closed": true,
-    "repost_of": "",
+    "repost_of": "https://cafe.daum.net/skfootball/Ixcl/41575",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1531,10 +1890,15 @@
       {
         "created": "2026-12-15",
         "url": "https://cafe.daum.net/skfootball/IxV1/141115",
-        "source": "daum_cafe"
+        "source": "daum_cafe",
+        "title": "12/26(토)🔷20~22시🔶용마폭포공원축구장 매치 초청합니다.",
+        "intent": "상대구함"
       }
     ],
-    "repost_count": 1
+    "repost_count": 1,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1546,10 +1910,10 @@
     "created": "2026-12-15",
     "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2629098",
     "venue_candidate": "살곶이 축구장",
-    "std_name": null,
-    "city": null,
-    "sido": null,
-    "gu": null,
+    "std_name": "살곶이체육공원축구장",
+    "city": "서울특별시",
+    "sido": "서울특별시",
+    "gu": "성동구",
     "match_date": "2026-12-19",
     "start_time": "18:00",
     "end_time": "20:00",
@@ -1558,8 +1922,40 @@
     "intent": "상대구함",
     "is_closed": false,
     "repost_of": "",
-    "reposts": [],
-    "repost_count": 0
+    "reposts": [
+      {
+        "created": "2026-12-14",
+        "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628008",
+        "source": "naver_cafe",
+        "title": "12/19 (토) 18~20시 살곶이 축구장 초청합니다",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-14",
+        "url": "https://cafe.daum.net/skfootball/IxV1/141054",
+        "source": "daum_cafe",
+        "title": "12/19 (토) 18~20시 살곶이 축구장 초청합니다",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-11",
+        "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2626684",
+        "source": "naver_cafe",
+        "title": "12/19 (토) 18~20시 살곶이 축구장 초청합니다",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-10",
+        "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2625600",
+        "source": "naver_cafe",
+        "title": "12/19 (토) 18~20시 살곶이 축구장 초청합니다",
+        "intent": "상대구함"
+      }
+    ],
+    "repost_count": 4,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1571,10 +1967,10 @@
     "created": "2026-12-15",
     "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2629065",
     "venue_candidate": "화 용마폭포구장",
-    "std_name": null,
-    "city": null,
-    "sido": null,
-    "gu": null,
+    "std_name": "용마폭포공원축구장",
+    "city": "서울특별시",
+    "sido": "서울특별시",
+    "gu": "중랑구",
     "match_date": "2026-12-29",
     "start_time": "21:00",
     "end_time": "23:00",
@@ -1584,7 +1980,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1596,10 +1995,10 @@
     "created": "2026-12-15",
     "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2629062",
     "venue_candidate": "반포종합운동장 매치 드립니다",
-    "std_name": null,
-    "city": null,
-    "sido": null,
-    "gu": null,
+    "std_name": "반포종합운동장축구장",
+    "city": "서울특별시",
+    "sido": "서울특별시",
+    "gu": "서초구",
     "match_date": "2026-12-20",
     "start_time": "15:00",
     "end_time": "",
@@ -1608,8 +2007,33 @@
     "intent": "상대구함",
     "is_closed": false,
     "repost_of": "",
-    "reposts": [],
-    "repost_count": 0
+    "reposts": [
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628742",
+        "source": "naver_cafe",
+        "title": "12월 20일(일) 15시 반포종합운동장 매치 초청드립니다~!",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628480",
+        "source": "naver_cafe",
+        "title": "12월 20일(일) 15시 반포종합운동장 매치 초청드립니다~!",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.daum.net/skfootball/IxUz/181502",
+        "source": "daum_cafe",
+        "title": "12월 20일(일) 15시 반포종합운동장 초청드립니다~!",
+        "intent": "상대구함"
+      }
+    ],
+    "repost_count": 3,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1633,8 +2057,19 @@
     "intent": "상대구함",
     "is_closed": false,
     "repost_of": "",
-    "reposts": [],
-    "repost_count": 0
+    "reposts": [
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.daum.net/skfootball/IxV1/141111",
+        "source": "daum_cafe",
+        "title": "12월19일 (토) 20-22시 어린이대공원 축구장 매칭 구합니다.",
+        "intent": "상대구함"
+      }
+    ],
+    "repost_count": 1,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1659,7 +2094,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1684,7 +2122,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1696,10 +2137,10 @@
     "created": "2026-12-15",
     "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628978",
     "venue_candidate": "신정고에서",
-    "std_name": null,
-    "city": null,
-    "sido": null,
-    "gu": null,
+    "std_name": "서울신정고등학교축구장",
+    "city": "서울특별시",
+    "sido": "서울특별시",
+    "gu": "강서구",
     "match_date": "2026-12-20",
     "start_time": "12:00",
     "end_time": "15:00",
@@ -1708,8 +2149,33 @@
     "intent": "상대구함",
     "is_closed": false,
     "repost_of": "",
-    "reposts": [],
-    "repost_count": 0
+    "reposts": [
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.daum.net/skfootball/IxUz/181507",
+        "source": "daum_cafe",
+        "title": "＜강서＞12/20 일요일 12~15시 신정고에서 매칭 초청합니다",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-14",
+        "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628253",
+        "source": "naver_cafe",
+        "title": "12/20 일요일 12~15시 신정고에서 매칭 초청합니다",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-14",
+        "url": "https://cafe.daum.net/skfootball/IxUz/181456",
+        "source": "daum_cafe",
+        "title": "＜강서＞12/20 일요일 12~15시 신정고에서 매칭 초청합니다",
+        "intent": "상대구함"
+      }
+    ],
+    "repost_count": 3,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1721,10 +2187,10 @@
     "created": "2026-12-15",
     "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628903",
     "venue_candidate": "보라매공원",
-    "std_name": null,
-    "city": null,
-    "sido": null,
-    "gu": null,
+    "std_name": "보라매공원 축구장",
+    "city": "서울특별시",
+    "sido": "서울특별시",
+    "gu": "동작구",
     "match_date": "2026-12-20",
     "start_time": "18:00",
     "end_time": "20:00",
@@ -1734,7 +2200,25 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628555",
+        "source": "naver_cafe",
+        "title": "12/20 일요일 18~20시 보라매공원 축구장 상대팀 모십니다.",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-14",
+        "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628204",
+        "source": "naver_cafe",
+        "title": "12/20 일요일 18~20시 보라매공원 축구장 매칭 구합니다.",
+        "intent": "상대구함"
+      }
+    ],
+    "similar_count": 2
   },
   {
     "source": "naver_cafe",
@@ -1746,10 +2230,10 @@
     "created": "2026-12-15",
     "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628828",
     "venue_candidate": "서울송정초등학교 매치 모셔요",
-    "std_name": null,
-    "city": null,
-    "sido": null,
-    "gu": null,
+    "std_name": "송정초등학교축구장",
+    "city": "서울특별시",
+    "sido": "서울특별시",
+    "gu": "강서구",
     "match_date": "2026-12-20",
     "start_time": "11:00",
     "end_time": "14:00",
@@ -1758,8 +2242,68 @@
     "intent": "상대구함",
     "is_closed": false,
     "repost_of": "",
-    "reposts": [],
-    "repost_count": 0
+    "reposts": [
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.daum.net/skfootball/IxUz/181477",
+        "source": "daum_cafe",
+        "title": "마감)))))))12월20일(일)오전11시~오후2시 서울송정초등학교 매치팀 모셔요~",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-14",
+        "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628318",
+        "source": "naver_cafe",
+        "title": "12월20일(일)오전11시~오후2시 서울송정초등학교 매치팀 모셔요~",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-14",
+        "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2627916",
+        "source": "naver_cafe",
+        "title": "12월20일(일)오전11시~오후2시 서울송정초등학교 매치팀 모셔요~",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-14",
+        "url": "https://cafe.daum.net/skfootball/IxUz/181458",
+        "source": "daum_cafe",
+        "title": "12월20일(일)오전11시~오후2시 서울송정초등학교 매치팀 모셔요~",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-14",
+        "url": "https://cafe.daum.net/skfootball/IxUz/181435",
+        "source": "daum_cafe",
+        "title": "12월20일(일)오전11시~오후2시 서울송정초등학교 매치팀 모셔요~",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-13",
+        "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2627710",
+        "source": "naver_cafe",
+        "title": "12월20일(일)오전11시~오후2시 서울송정초등학교 매치팀 모셔요~",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-13",
+        "url": "https://cafe.daum.net/skfootball/IxUz/181406",
+        "source": "daum_cafe",
+        "title": "12월20일(일)오전11시~오후2시 서울송정초등학교 매치팀 모셔요~",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-12",
+        "url": "https://cafe.daum.net/skfootball/IxUz/181396",
+        "source": "daum_cafe",
+        "title": "12월20일(일)오전11시~오후2시 서울송정초등학교 매치팀 모셔요~",
+        "intent": "상대구함"
+      }
+    ],
+    "repost_count": 8,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1786,11 +2330,23 @@
     "reposts": [
       {
         "created": "2026-12-15",
+        "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2629038",
+        "source": "naver_cafe",
+        "title": "12월 18일 금요일 21-23시 중랑구립운동장 초청",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-15",
         "url": "https://cafe.daum.net/skfootball/IxV3/25682",
-        "source": "daum_cafe"
+        "source": "daum_cafe",
+        "title": "12월18일 금요일 21-23시 중랑구립운동장 초청",
+        "intent": "상대구함"
       }
     ],
-    "repost_count": 1
+    "repost_count": 2,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1802,9 +2358,9 @@
     "created": "2026-12-15",
     "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2629060",
     "venue_candidate": "축구 매치 별내 유소년 축구장",
-    "std_name": null,
-    "city": null,
-    "sido": null,
+    "std_name": "별내체육공원축구장",
+    "city": "남양주시",
+    "sido": "경기도",
     "gu": null,
     "match_date": "2026-12-19",
     "start_time": "18:00",
@@ -1814,8 +2370,26 @@
     "intent": "상대구함",
     "is_closed": false,
     "repost_of": "",
-    "reposts": [],
-    "repost_count": 0
+    "reposts": [
+      {
+        "created": "2026-12-14",
+        "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628317",
+        "source": "naver_cafe",
+        "title": "⭐️ 12월 19일 토요일 18-20시 축구 매치팀 구합니다(남양주 별내 유소년 축구장)",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-11",
+        "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2626373",
+        "source": "naver_cafe",
+        "title": "⭐️ 12월 19일(토) 18-20시 축구 매칭팀 구합니다(별내 유소년 축구장)",
+        "intent": "상대구함"
+      }
+    ],
+    "repost_count": 2,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1840,7 +2414,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1868,10 +2445,22 @@
       {
         "created": "2026-12-15",
         "url": "https://cafe.daum.net/skfootball/IxVI/16499",
-        "source": "daum_cafe"
+        "source": "daum_cafe",
+        "title": "12/16 (수) 별내체육공원 20-22시 양도(상대있음)",
+        "intent": "양도"
+      },
+      {
+        "created": "2026-12-13",
+        "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2627725",
+        "source": "naver_cafe",
+        "title": "12/16 (수) 20-22시 별내체육공원 양도(상대있음)",
+        "intent": "양도"
       }
     ],
-    "repost_count": 1
+    "repost_count": 2,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1883,9 +2472,9 @@
     "created": "2026-12-15",
     "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628718",
     "venue_candidate": "남양주시 오남체육공원 매치 매치",
-    "std_name": null,
-    "city": null,
-    "sido": null,
+    "std_name": "오남체육공원잔디구장",
+    "city": "남양주시",
+    "sido": "경기도",
     "gu": null,
     "match_date": "",
     "start_time": "21:00",
@@ -1896,7 +2485,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1921,7 +2513,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1946,7 +2541,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -1958,9 +2556,9 @@
     "created": "2026-12-15",
     "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628676",
     "venue_candidate": "수 저녁 의정부 직동축구장",
-    "std_name": null,
-    "city": null,
-    "sido": null,
+    "std_name": "직동근린공원축구장",
+    "city": "의정부시",
+    "sido": "경기도",
     "gu": null,
     "match_date": "2026-12-23",
     "start_time": "20:00",
@@ -1974,10 +2572,22 @@
       {
         "created": "2026-12-15",
         "url": "https://cafe.daum.net/skfootball/IxV3/25678",
-        "source": "daum_cafe"
+        "source": "daum_cafe",
+        "title": "12월 23일(수) 저녁 8-10시 의정부 직동축구장 1팀 초청합니다!!",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.daum.net/skfootball/IxVI/16496",
+        "source": "daum_cafe",
+        "title": "12월 23일(수) 저녁 8-10시 의정부 직동축구장 1팀 초청합니다!!",
+        "intent": "상대구함"
       }
     ],
-    "repost_count": 1
+    "repost_count": 2,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2002,7 +2612,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2027,7 +2640,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2052,7 +2668,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2064,9 +2683,9 @@
     "created": "2026-12-15",
     "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628631",
     "venue_candidate": "금 별무리 초대",
-    "std_name": null,
-    "city": null,
-    "sido": null,
+    "std_name": "고양어울림누리별무리경기장",
+    "city": "고양시",
+    "sido": "경기도",
     "gu": null,
     "match_date": "2027-01-08",
     "start_time": "20:00",
@@ -2077,7 +2696,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2102,7 +2724,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2127,7 +2752,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2139,9 +2767,9 @@
     "created": "2026-12-14",
     "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628053",
     "venue_candidate": "토 별무리",
-    "std_name": null,
-    "city": null,
-    "sido": null,
+    "std_name": "고양어울림누리별무리경기장",
+    "city": "고양시",
+    "sido": "경기도",
     "gu": null,
     "match_date": "2026-12-19",
     "start_time": "07:00",
@@ -2151,8 +2779,26 @@
     "intent": "기타",
     "is_closed": false,
     "repost_of": "",
-    "reposts": [],
-    "repost_count": 0
+    "reposts": [
+      {
+        "created": "2026-12-14",
+        "url": "https://cafe.daum.net/skfootball/IxVG/60413",
+        "source": "daum_cafe",
+        "title": "12/19(토) 오전7시~10시 별무리",
+        "intent": "기타"
+      },
+      {
+        "created": "2026-12-11",
+        "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2626656",
+        "source": "naver_cafe",
+        "title": "12/19(토) 07:00~10:00 별무리",
+        "intent": "기타"
+      }
+    ],
+    "repost_count": 2,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2164,10 +2810,10 @@
     "created": "2026-12-15",
     "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2629082",
     "venue_candidate": "황송공원운동장 매치",
-    "std_name": null,
-    "city": null,
-    "sido": null,
-    "gu": null,
+    "std_name": "황송공원운동장",
+    "city": "성남시",
+    "sido": "경기도",
+    "gu": "중원구",
     "match_date": "2026-12-20",
     "start_time": "20:00",
     "end_time": "22:00",
@@ -2177,7 +2823,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2202,7 +2851,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "https://cafe.naver.com/f-e/cafes/11367414/articles/2629113",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2227,7 +2879,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2252,7 +2907,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2276,8 +2934,33 @@
     "intent": "상대구함",
     "is_closed": false,
     "repost_of": "",
-    "reposts": [],
-    "repost_count": 0
+    "reposts": [
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628808",
+        "source": "naver_cafe",
+        "title": "12/19 토 하남종합운동장 주경기장 10-12 매치 상대 구합니다",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.daum.net/skfootball/IxUz/181500",
+        "source": "daum_cafe",
+        "title": "12/19 토 10-12 하남종합운동장 주경기장 매치 상대 구합니다",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.daum.net/skfootball/IxUs/135999",
+        "source": "daum_cafe",
+        "title": "12/19 토 10-12 하남종합운동장 주경기장 매치 상대 구합니다",
+        "intent": "상대구함"
+      }
+    ],
+    "repost_count": 3,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2302,7 +2985,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2314,9 +3000,9 @@
     "created": "2026-12-15",
     "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628994",
     "venue_candidate": "안양새물구장",
-    "std_name": null,
-    "city": null,
-    "sido": null,
+    "std_name": "안양새물공원축구장",
+    "city": "안양시",
+    "sido": "경기도",
     "gu": null,
     "match_date": "2026-12-20",
     "start_time": "14:00",
@@ -2330,10 +3016,15 @@
       {
         "created": "2026-12-15",
         "url": "https://cafe.daum.net/skfootball/IxUs/136006",
-        "source": "daum_cafe"
+        "source": "daum_cafe",
+        "title": "12월 20일 일요일 안양새물구장 14-16시 초청합니다",
+        "intent": "상대구함"
       }
     ],
-    "repost_count": 1
+    "repost_count": 1,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2345,9 +3036,9 @@
     "created": "2026-12-15",
     "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628937",
     "venue_candidate": "과천 토 과천관문체육공원 축구장",
-    "std_name": null,
-    "city": null,
-    "sido": null,
+    "std_name": "관문체육공원운동장",
+    "city": "과천시",
+    "sido": "경기도",
     "gu": null,
     "match_date": "2026-12-19",
     "start_time": "08:00",
@@ -2357,8 +3048,26 @@
     "intent": "상대구함",
     "is_closed": false,
     "repost_of": "",
-    "reposts": [],
-    "repost_count": 0
+    "reposts": [
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.daum.net/skfootball/IxUz/181504",
+        "source": "daum_cafe",
+        "title": "▶초청합니다 12/19(토) 08:00~10:00 과천관문체육공원 축구장 초청합니다",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.daum.net/skfootball/IxVG/60429",
+        "source": "daum_cafe",
+        "title": "▶초청합니다 12/19(토) 08:00~10:00 과천관문체육공원 축구장 초청합니다",
+        "intent": "상대구함"
+      }
+    ],
+    "repost_count": 2,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2370,10 +3079,10 @@
     "created": "2026-12-15",
     "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628834",
     "venue_candidate": "비산체육공원",
-    "std_name": null,
-    "city": null,
-    "sido": null,
-    "gu": null,
+    "std_name": "안양도시공사 비산체육공원축구장",
+    "city": "안양시",
+    "sido": "경기도",
+    "gu": "동안구",
     "match_date": "2026-12-20",
     "start_time": "16:00",
     "end_time": "18:00",
@@ -2382,8 +3091,33 @@
     "intent": "상대구함",
     "is_closed": false,
     "repost_of": "",
-    "reposts": [],
-    "repost_count": 0
+    "reposts": [
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.daum.net/skfootball/IxUs/136000",
+        "source": "daum_cafe",
+        "title": "12월 20일 일요일 오후 4시 ~ 6시 비산체육공원 초청합니다",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-14",
+        "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628064",
+        "source": "naver_cafe",
+        "title": "12월 20일 일요일 오후 4시 ~ 6시 비산체육공원 초청합니다",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-14",
+        "url": "https://cafe.daum.net/skfootball/IxUs/135976",
+        "source": "daum_cafe",
+        "title": "12월 20일 일요일 오후 4시 ~ 6시 비산체육공원 초청합니다",
+        "intent": "상대구함"
+      }
+    ],
+    "repost_count": 3,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2395,9 +3129,9 @@
     "created": "2026-12-15",
     "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628797",
     "venue_candidate": "양명고등학교",
-    "std_name": null,
-    "city": null,
-    "sido": null,
+    "std_name": "양명고등학교",
+    "city": "안양시",
+    "sido": "경기도",
     "gu": null,
     "match_date": "2026-12-20",
     "start_time": "12:30",
@@ -2407,8 +3141,19 @@
     "intent": "상대구함",
     "is_closed": false,
     "repost_of": "",
-    "reposts": [],
-    "repost_count": 0
+    "reposts": [
+      {
+        "created": "2026-12-14",
+        "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2627818",
+        "source": "naver_cafe",
+        "title": "12월 20일 일요일 12:30~15:00시 양명고등학교 매칭 초청 합니다.",
+        "intent": "상대구함"
+      }
+    ],
+    "repost_count": 1,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2433,7 +3178,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2458,7 +3206,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2470,34 +3221,9 @@
     "created": "2026-12-15",
     "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2629047",
     "venue_candidate": "시흥 장곡생활체육공원",
-    "std_name": null,
-    "city": null,
-    "sido": null,
-    "gu": null,
-    "match_date": "2026-12-21",
-    "start_time": "20:00",
-    "end_time": "22:00",
-    "match_time": "20:00~22:00",
-    "time_band": "저녁",
-    "intent": "상대구함",
-    "is_closed": false,
-    "repost_of": "",
-    "reposts": [],
-    "repost_count": 0
-  },
-  {
-    "source": "naver_cafe",
-    "cafe": "haha999",
-    "board_id": "1081",
-    "board": "축매ㅣ광명/부천/시흥/안산",
-    "dataid": "2629046",
-    "title": "12 / 21 월요일 20시 ~ 22시 시흥 장곡 생활체육공원 운동장 매칭 초청합니다",
-    "created": "2026-12-15",
-    "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2629046",
-    "venue_candidate": "시흥 장곡 생활체육공원 운동장",
-    "std_name": null,
-    "city": null,
-    "sido": null,
+    "std_name": "장곡동생활체육시설",
+    "city": "시흥시",
+    "sido": "경기도",
     "gu": null,
     "match_date": "2026-12-21",
     "start_time": "20:00",
@@ -2510,11 +3236,51 @@
     "reposts": [
       {
         "created": "2026-12-15",
+        "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2629046",
+        "source": "naver_cafe",
+        "title": "12 / 21 월요일 20시 ~ 22시 시흥 장곡 생활체육공원 운동장 매칭 초청합니다",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-15",
         "url": "https://cafe.daum.net/skfootball/J2LX/23620",
-        "source": "daum_cafe"
+        "source": "daum_cafe",
+        "title": "12/21 월요일 20시 ~22시 시흥 장곡생활체육공원 운동장 매칭 초청합니다.",
+        "intent": "상대구함"
       }
     ],
-    "repost_count": 1
+    "repost_count": 2,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
+  },
+  {
+    "source": "naver_cafe",
+    "cafe": "haha999",
+    "board_id": "1081",
+    "board": "축매ㅣ광명/부천/시흥/안산",
+    "dataid": "2629046",
+    "title": "12 / 21 월요일 20시 ~ 22시 시흥 장곡 생활체육공원 운동장 매칭 초청합니다",
+    "created": "2026-12-15",
+    "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2629046",
+    "venue_candidate": "시흥 장곡 생활체육공원 운동장",
+    "std_name": "장곡동생활체육시설",
+    "city": "시흥시",
+    "sido": "경기도",
+    "gu": null,
+    "match_date": "2026-12-21",
+    "start_time": "20:00",
+    "end_time": "22:00",
+    "match_time": "20:00~22:00",
+    "time_band": "저녁",
+    "intent": "상대구함",
+    "is_closed": false,
+    "repost_of": "https://cafe.naver.com/f-e/cafes/11367414/articles/2629047",
+    "reposts": [],
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2526,9 +3292,9 @@
     "created": "2026-12-15",
     "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2629045",
     "venue_candidate": "시흥 장곡생활체육공원 운동장",
-    "std_name": null,
-    "city": null,
-    "sido": null,
+    "std_name": "장곡동생활체육시설",
+    "city": "시흥시",
+    "sido": "경기도",
     "gu": null,
     "match_date": "2026-12-19",
     "start_time": "10:00",
@@ -2541,11 +3307,23 @@
     "reposts": [
       {
         "created": "2026-12-15",
+        "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2629044",
+        "source": "naver_cafe",
+        "title": "12월 19일 토요일 오전 10시 ~ 12시 시흥 장곡 생활체육공원 운동장 매칭 초청합니다",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-15",
         "url": "https://cafe.daum.net/skfootball/IxUs/136007",
-        "source": "daum_cafe"
+        "source": "daum_cafe",
+        "title": "12/19 토요일 오전 10시 ~ 12시 시흥 장곡생활체육공원 운동장 매칭 초청합니다",
+        "intent": "상대구함"
       }
     ],
-    "repost_count": 1
+    "repost_count": 2,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2570,7 +3348,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2595,7 +3376,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2607,9 +3391,9 @@
     "created": "2026-12-15",
     "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2629022",
     "venue_candidate": "저녁 황구지천",
-    "std_name": null,
-    "city": null,
-    "sido": null,
+    "std_name": "황구지천체육시설축구장",
+    "city": "수원시",
+    "sido": "경기도",
     "gu": null,
     "match_date": "2026-12-20",
     "start_time": "19:00",
@@ -2620,7 +3404,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2644,8 +3431,19 @@
     "intent": "상대구함",
     "is_closed": false,
     "repost_of": "",
-    "reposts": [],
-    "repost_count": 0
+    "reposts": [
+      {
+        "created": "2026-12-14",
+        "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2627785",
+        "source": "naver_cafe",
+        "title": "12/20 치동천체육공원 18~20시 상대팀 구합니다~",
+        "intent": "상대구함"
+      }
+    ],
+    "repost_count": 1,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2657,9 +3455,9 @@
     "created": "2026-12-15",
     "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628849",
     "venue_candidate": "기흥레스피아 매치 드립니다",
-    "std_name": null,
-    "city": null,
-    "sido": null,
+    "std_name": "기흥레스피아호수공원축구장",
+    "city": "용인시",
+    "sido": "경기도",
     "gu": null,
     "match_date": "2026-12-18",
     "start_time": "20:00",
@@ -2670,7 +3468,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2682,10 +3483,10 @@
     "created": "2026-12-16",
     "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2629119",
     "venue_candidate": "용담공원",
-    "std_name": null,
-    "city": null,
-    "sido": null,
-    "gu": null,
+    "std_name": "용담근린공원축구장",
+    "city": "인천광역시",
+    "sido": "인천광역시",
+    "gu": "연수구",
     "match_date": "2026-12-20",
     "start_time": "18:00",
     "end_time": "20:00",
@@ -2695,7 +3496,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2719,8 +3523,19 @@
     "intent": "상대구함",
     "is_closed": false,
     "repost_of": "",
-    "reposts": [],
-    "repost_count": 0
+    "reposts": [
+      {
+        "created": "2026-12-14",
+        "url": "https://cafe.daum.net/skfootball/Uc8G/67277",
+        "source": "daum_cafe",
+        "title": "12월 26일 (토) 18-20시 - 삼산체육관 초대합니다",
+        "intent": "상대구함"
+      }
+    ],
+    "repost_count": 1,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2745,7 +3560,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2757,10 +3575,10 @@
     "created": "2026-12-15",
     "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628767",
     "venue_candidate": "송도문화",
-    "std_name": null,
-    "city": null,
-    "sido": null,
-    "gu": null,
+    "std_name": "글로벌파크(문화4지구) 축구장",
+    "city": "인천광역시",
+    "sido": "인천광역시",
+    "gu": "연수구",
     "match_date": "2026-12-19",
     "start_time": "15:00",
     "end_time": "17:00",
@@ -2770,7 +3588,18 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.daum.net/skfootball/Uc8G/67295",
+        "source": "daum_cafe",
+        "title": "12/19 토 송도문화4 15-17",
+        "intent": "기타"
+      }
+    ],
+    "similar_count": 1
   },
   {
     "source": "naver_cafe",
@@ -2795,7 +3624,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2823,20 +3655,37 @@
       {
         "created": "2026-12-15",
         "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2629017",
-        "source": "naver_cafe"
+        "source": "naver_cafe",
+        "title": "12/16(수) 하남종합운동장 20-22시 (상대O)",
+        "intent": "양도"
       },
       {
         "created": "2026-12-15",
         "url": "https://cafe.daum.net/skfootball/Ixcl/41581",
-        "source": "daum_cafe"
+        "source": "daum_cafe",
+        "title": "12/16(수) 하남종합운동장 20-22시(상대O)",
+        "intent": "양도"
       },
       {
         "created": "2026-12-15",
         "url": "https://cafe.daum.net/skfootball/Ixcl/41579",
-        "source": "daum_cafe"
+        "source": "daum_cafe",
+        "title": "12/16(수) 하남종합운동장 20-22시 (상대O)",
+        "intent": "양도"
       }
     ],
-    "repost_count": 3
+    "repost_count": 3,
+    "similar_of": "",
+    "similars": [
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2629031",
+        "source": "naver_cafe",
+        "title": "12월 16일 수20-22시 하남종합운동장 매칭 초청 드립니다.(무료초청)",
+        "intent": "상대구함"
+      }
+    ],
+    "similar_count": 1
   },
   {
     "source": "naver_cafe",
@@ -2861,7 +3710,10 @@
     "is_closed": false,
     "repost_of": "https://cafe.naver.com/f-e/cafes/11367414/articles/2629113",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2873,10 +3725,10 @@
     "created": "2026-12-15",
     "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628826",
     "venue_candidate": "토 보라매공원 무료 양도 O",
-    "std_name": null,
-    "city": null,
-    "sido": null,
-    "gu": null,
+    "std_name": "보라매공원 축구장",
+    "city": "서울특별시",
+    "sido": "서울특별시",
+    "gu": "동작구",
     "match_date": "2026-12-19",
     "start_time": "12:00",
     "end_time": "14:00",
@@ -2889,10 +3741,15 @@
       {
         "created": "2026-12-15",
         "url": "https://cafe.daum.net/skfootball/Ixcl/41580",
-        "source": "daum_cafe"
+        "source": "daum_cafe",
+        "title": "12/19 토 12-14 보라매공원 무료 양도 (상대O)",
+        "intent": "양도"
       }
     ],
-    "repost_count": 1
+    "repost_count": 1,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2904,10 +3761,10 @@
     "created": "2026-12-15",
     "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628690",
     "venue_candidate": "낙성대전용축구장 양도",
-    "std_name": null,
-    "city": null,
-    "sido": null,
-    "gu": null,
+    "std_name": "낙성대축구전용구장",
+    "city": "서울특별시",
+    "sido": "서울특별시",
+    "gu": "관악구",
     "match_date": "2026-12-20",
     "start_time": "20:00",
     "end_time": "22:00",
@@ -2916,8 +3773,19 @@
     "intent": "양도",
     "is_closed": false,
     "repost_of": "",
-    "reposts": [],
-    "repost_count": 0
+    "reposts": [
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.daum.net/skfootball/Ixcl/41576",
+        "source": "daum_cafe",
+        "title": "12/20 20-22 낙성대전용축구장 양도",
+        "intent": "양도"
+      }
+    ],
+    "repost_count": 1,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2929,9 +3797,9 @@
     "created": "2026-12-15",
     "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628449",
     "venue_candidate": "토 군포국민체육센터 양도",
-    "std_name": null,
-    "city": null,
-    "sido": null,
+    "std_name": "군포도시공사 국민체육센터축구장",
+    "city": "군포시",
+    "sido": "경기도",
     "gu": null,
     "match_date": "2026-12-19",
     "start_time": "09:00",
@@ -2942,7 +3810,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2967,7 +3838,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -2992,7 +3866,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -3020,20 +3897,44 @@
       {
         "created": "2026-12-10",
         "url": "https://cafe.daum.net/skfootball/Uc8G/67208",
-        "source": "daum_cafe"
+        "source": "daum_cafe",
+        "title": "무료초청 고양시 - 12/12 토 7-10시 지영구장",
+        "intent": "상대구함"
       },
       {
         "created": "2026-12-09",
         "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2624829",
-        "source": "naver_cafe"
+        "source": "naver_cafe",
+        "title": "무료초청 - 12/12 토 7-10시 지영구장",
+        "intent": "상대구함"
       },
       {
         "created": "2026-12-09",
         "url": "https://cafe.daum.net/skfootball/IxVG/60391",
-        "source": "daum_cafe"
+        "source": "daum_cafe",
+        "title": "12/12(토) 오전 7-10 고양시 지영구장 무료초청합니다.",
+        "intent": "상대구함"
       }
     ],
-    "repost_count": 3
+    "repost_count": 3,
+    "similar_of": "",
+    "similars": [
+      {
+        "created": "2026-12-08",
+        "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2624146",
+        "source": "naver_cafe",
+        "title": "12/12 토 7-10시 지영구장",
+        "intent": "기타"
+      },
+      {
+        "created": "2026-12-08",
+        "url": "https://cafe.daum.net/skfootball/IxVG/60370",
+        "source": "daum_cafe",
+        "title": "12/12 토 7-10시 지영구장",
+        "intent": "기타"
+      }
+    ],
+    "similar_count": 2
   },
   {
     "source": "daum_cafe",
@@ -3058,7 +3959,10 @@
     "is_closed": false,
     "repost_of": "https://cafe.daum.net/skfootball/IxV1/140962",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -3083,7 +3987,10 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -3108,7 +4015,10 @@
     "is_closed": false,
     "repost_of": "https://cafe.daum.net/skfootball/IxV1/140962",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -3133,7 +4043,10 @@
     "is_closed": false,
     "repost_of": "https://cafe.daum.net/skfootball/IxV1/140962",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -3161,10 +4074,15 @@
       {
         "created": "2026-12-08",
         "url": "https://cafe.daum.net/skfootball/IxVG/60370",
-        "source": "daum_cafe"
+        "source": "daum_cafe",
+        "title": "12/12 토 7-10시 지영구장",
+        "intent": "기타"
       }
     ],
-    "repost_count": 1
+    "repost_count": 1,
+    "similar_of": "https://cafe.daum.net/skfootball/IxV1/140962",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "daum_cafe",
@@ -3189,7 +4107,10 @@
     "is_closed": false,
     "repost_of": "https://cafe.naver.com/f-e/cafes/11367414/articles/2624146",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   },
   {
     "source": "naver_cafe",
@@ -3214,6 +4135,9 @@
     "is_closed": false,
     "repost_of": "",
     "reposts": [],
-    "repost_count": 0
+    "repost_count": 0,
+    "similar_of": "",
+    "similars": [],
+    "similar_count": 0
   }
 ]

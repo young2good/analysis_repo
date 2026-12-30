@@ -32,7 +32,7 @@ def crawled(title, dataid="1", created="2026-12-10", board="서울북부 주말�
 class SchemaDefinitionTest(unittest.TestCase):
     def test_field_names_are_unique_and_cover_crawl_fields(self):
         self.assertEqual(len(FIELD_NAMES), len(set(FIELD_NAMES)))
-        self.assertEqual(len(POST_FIELDS), 23)
+        self.assertEqual(len(POST_FIELDS), 26)
         for name in CRAWL_FIELDS:
             self.assertIn(name, FIELD_NAMES)
 
@@ -46,6 +46,8 @@ class EnrichOutputTest(unittest.TestCase):
             crawled("12/26(토)🔷20~22시🔶용마폭포공원축구장 매치 초청합니다. [마감]", dataid="11", created="2026-12-11"),
             # 장소·날짜·시간을 하나도 모르는 글 → None과 빈 문자열이 들어가는 쪽
             crawled("같이 뛰실 분", dataid="12"),
+            # 같은 자리인데 제목에 의도 단서가 없는 최신 글(기타) → 카드가 되고 위의 두 글이 비슷한 경기로 접힌다
+            crawled("12/26(토)🔷20~22시🔶용마폭포공원축구장", dataid="13", created="2026-12-12"),
         ])
 
     def test_enrich_output_has_exactly_the_schema_fields(self):
@@ -62,9 +64,19 @@ class EnrichOutputTest(unittest.TestCase):
         self.assertTrue(any(p["repost_of"] for p in self.posts))
         self.assertTrue(rep["is_closed"])
         self.assertIsNotNone(rep["std_name"])
-        unmapped = self.posts[-1]
+        unmapped = self.posts[2]
         self.assertIsNone(unmapped["std_name"])
         self.assertEqual(unmapped["match_date"], "")
+
+    def test_fixture_covers_the_similar_match_case(self):
+        card = self.posts[3]
+        self.assertEqual(card["intent"], "기타")
+        self.assertEqual(card["similar_count"], 2)
+        self.assertEqual(len(card["similars"]), 2)  # 접힌 쪽 묶음의 대표 글과 그 재게시
+        self.assertEqual(set(card["similars"][0]), {"created", "url", "source", "title", "intent"})
+        self.assertEqual(card["similars"][0]["intent"], "상대구함")
+        self.assertEqual(self.posts[1]["similar_of"], card["url"])
+        self.assertEqual(self.posts[0]["similar_of"], "")  # 재게시 글은 repost_of로 따라서 숨겨지고 직접 가리키지 않는다
 
 
 class SampleJsonTest(unittest.TestCase):
