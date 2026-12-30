@@ -262,6 +262,56 @@ class MarkSimilarTest(unittest.TestCase):
         self.assertEqual(len(posts), 3)
 
 
+class OpenEndedTimeTest(unittest.TestCase):
+    """끝나는 시각을 적지 않은 글("14:00~")은 끝나는 시각이 하나로 정해진 같은 자리의 글과 같은 시간으로 본다."""
+
+    def test_open_ended_post_groups_with_the_full_time_of_the_same_slot(self):
+        full = post("full", created="2026-12-08", time="14:00~16:00")
+        open_ended = post("open", created="2026-12-10", time="14:00~")
+        mark_reposts([full, open_ended])
+        self.assertEqual((open_ended["repost_count"], full["repost_of"]), (1, "open"))  # 최신 글이 카드다
+        self.assertEqual(open_ended["reposts"][0]["url"], "full")
+
+    def test_open_ended_post_is_similar_to_a_full_time_post_of_another_intent(self):
+        full = post("full", created="2026-12-08", time="14:00~16:00", intent="양도")
+        open_ended = post("open", created="2026-12-10", time="14:00~", intent="상대구함")
+        grouped([full, open_ended])
+        self.assertEqual((open_ended["similar_count"], full["similar_of"]), (1, "open"))
+
+    def test_open_ended_posts_alone_still_group_with_each_other(self):
+        a, b = post("a", time="14:00~"), post("b", time="14:00~")
+        mark_reposts([a, b])
+        self.assertEqual((a["repost_of"], b["repost_of"]), ("", "a"))
+
+    def test_two_different_end_times_leave_the_open_ended_post_alone(self):
+        a = post("a", time="14:00~16:00")
+        b = post("b", time="14:00~15:00")
+        open_ended = post("open", time="14:00~")
+        mark_reposts([a, b, open_ended])
+        self.assertEqual([p["repost_of"] for p in (a, b, open_ended)], ["", "", ""])  # 서로 다른 끝 시각은 합치지 않는다
+
+    def test_other_start_venue_or_day_does_not_join(self):
+        full = post("full", time="14:00~16:00")
+        for other in (
+            post("start", time="15:00~"),
+            post("venue", time="14:00~", std_name="다른구장"),
+            post("day", time="14:00~", date="2026-12-13"),
+        ):
+            mark_reposts([full, other])
+            self.assertEqual((full["repost_count"], other["repost_of"]), (0, ""), other["url"])
+
+    def test_repost_key_accepts_a_replacement_time(self):
+        self.assertEqual(repost_key(post("a", time="14:00~"), "14:00~16:00"), repost_key(post("b", time="14:00~16:00")))
+
+    def test_enrich_groups_a_title_without_an_end_time_with_one_that_has_it(self):
+        early, late = parsing.enrich([
+            {"title": "12/12(토) 14시 불암 초청합니다", "created": "2026-12-08", "dataid": "1", "url": "u1", "source": "daum_cafe"},
+            {"title": "12/12(토) 14-16시 불암 초청합니다", "created": "2026-12-10", "dataid": "2", "url": "u2", "source": "daum_cafe"},
+        ])
+        self.assertEqual((early["match_time"], late["match_time"]), ("14:00~", "14:00~16:00"))
+        self.assertEqual((early["repost_of"], late["repost_count"]), ("u2", 1))
+
+
 class EnrichSimilarTest(unittest.TestCase):
     """질문에서 나온 실제 예: 같은 경기인데 한쪽 제목에만 '초청합니다'가 있다."""
     def crawl(self):

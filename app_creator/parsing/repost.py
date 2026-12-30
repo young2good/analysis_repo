@@ -4,6 +4,8 @@
    daum·naver 교차 게시나 날짜 표기 차이(08.08 / 8.8 / 8월 8일)는 파싱 후 값이 같아지므로 자연히 묶인다.
    장소 매칭이 안 된 글은 장소후보 텍스트를 정규화해 보조 키로 쓰되, 후보에 장소성 단어(공원·구장·운동장
    등)가 있을 때만 쓴다(오탐 방지). 장소·날짜·시간 중 하나라도 비면 묶지 않는다.
+   끝나는 시각을 적지 않은 글("21:00~")은 같은 장소·경기일·시작 시각의 글에 끝나는 시각이 하나로 정해져
+   있으면("21:00~23:00") 그 시간으로 본다(_time_tokens). 두 단계 모두 이 시간으로 같은 자리를 가린다.
 2) 비슷한 경기(mark_similar): 장소·경기일·시간은 같은데 글 의도만 다른 글. 의도가 아예 달라도
    ("초청합니다"와 "양도합니다", 구체적인 의도와 제목에 의도 단서가 없는 "기타") 같은 자리의 글이면 묶고,
    한 슬롯에 의도가 셋 이상이어도 전부 한 카드로 묶는다. 같은 의도면 1단계에서 이미 같은 경기로 묶였다.
@@ -51,22 +53,53 @@ def venue_token(post) -> str:
     return cand if len(cand) >= _MIN_CANDIDATE_LEN and _PLACE_KW.search(cand) else ""
 
 
-def slot_key(post):
-    """같은 자리(장소·경기일·시간)를 가리키는 키. 하나라도 비면 None. 글 의도는 보지 않는다."""
+def slot_key(post, time=None):
+    """같은 자리(장소·경기일·시간)를 가리키는 키. 하나라도 비면 None. 글 의도는 보지 않는다.
+    time은 글의 match_time 대신 쓸 시간이다(_time_tokens가 정한 값)."""
     venue = venue_token(post)
     day = _clean(post.get("match_date"))
-    time = _clean(post.get("match_time"))
+    time = _clean(post.get("match_time")) if time is None else time
     if not (venue and day and time):
         return None
     return venue, day, time
 
 
-def repost_key(post):
+def repost_key(post, time=None):
     """같은 경기를 가리키는 키. 장소·경기일·시간 중 하나라도 비면 None(묶지 않음)."""
-    slot = slot_key(post)
+    slot = slot_key(post, time)
     if slot is None:
         return None
     return "__".join((*slot, _clean(post.get("intent"))))
+
+
+_FULL_TIME = re.compile(r'\d\d:\d\d~\d\d:\d\d')
+_OPEN_TIME = re.compile(r'(\d\d:\d\d)~')  # 끝나는 시각을 모르는 표기 "21:00~"
+
+
+def _time_tokens(posts) -> dict:
+    """글마다(id(post) → 문자열) 같은 자리를 가릴 때 쓸 시간. 대부분 match_time 그대로다.
+
+    예외는 끝나는 시각을 적지 않은 글("21:00~")이다. 같은 장소·경기일·시작 시각의 다른 글에 끝나는 시각이
+    하나로 정해져 있으면("21:00~23:00") 같은 시간으로 본다. 끝나는 시각이 둘 이상이면(20:00~22:00과
+    20:00~23:00) 어느 쪽인지 알 수 없어 그대로 둔다. 끝나는 시각이 서로 다른 글끼리는 합치지 않는다."""
+    full_times = {}  # (장소, 경기일, 시작 시각) → 그 자리에 적힌 끝나는 시각까지 있는 시간들
+    for p in posts:
+        time = _clean(p.get("match_time"))
+        venue, day = venue_token(p), _clean(p.get("match_date"))
+        if venue and day and _FULL_TIME.fullmatch(time):
+            full_times.setdefault((venue, day, time[:5]), set()).add(time)
+
+    tokens = {}
+    for p in posts:
+        time = _clean(p.get("match_time"))
+        open_ended = _OPEN_TIME.fullmatch(time)
+        venue, day = venue_token(p), _clean(p.get("match_date"))
+        if open_ended and venue and day:
+            known = full_times.get((venue, day, open_ended.group(1)), ())
+            if len(known) == 1:
+                time = next(iter(known))
+        tokens[id(p)] = time
+    return tokens
 
 
 def _recency(post):
@@ -93,9 +126,10 @@ def mark_reposts(posts):
         p["reposts"] = []
         p["repost_count"] = 0
 
+    times = _time_tokens(posts)
     groups = {}
     for p in posts:
-        key = repost_key(p)
+        key = repost_key(p, times[id(p)])
         if key is not None:
             groups.setdefault(key, []).append(p)
 
@@ -124,13 +158,14 @@ def mark_similar(posts):
         p["similar_count"] = 0
 
     # 같은 경기로 접힌 글은 묶음 대표 글(url)별로 모아 둔다. 대표 글이 비슷한 경기로 접히면 이 글들도 따라간다.
+    times = _time_tokens(posts)
     reposts_of = {}
     slots = {}
     for p in posts:
         if p.get("repost_of"):
             reposts_of.setdefault(p["repost_of"], []).append(p)
             continue
-        slot = slot_key(p)
+        slot = slot_key(p, times[id(p)])
         if slot is not None:
             slots.setdefault(slot, []).append(p)
 
