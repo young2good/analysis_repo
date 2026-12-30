@@ -4,6 +4,7 @@ app_creator 폴더에서 실행한다:
     python -m unittest discover -s tests -v
 """
 import sys
+import textwrap
 import unittest
 from datetime import date
 from pathlib import Path
@@ -153,6 +154,72 @@ class MatchCardTest(unittest.TestCase):
         self.assertIn("비슷한 경기 1건", html)
         self.assertNotIn("같은 경기로 이전에", html)
         self.assertNotIn("비슷한 경기", render.build_match_card(card_row(), INTENTS))  # similars 열이 없는 행도 그려진다
+
+
+def markdown_safe_problems(html: str) -> list:
+    """st.markdown에 HTML로 넣을 문자열에서 마크다운이 HTML로 읽지 않을 줄을 찾는다.
+
+    마크다운은 HTML 블록을 빈 줄에서 끝내고, 그 뒤의 4칸 이상 들여쓴 줄을 코드 블록으로 읽는다. Streamlit은 본문의
+    공통 들여쓰기를 지운 뒤 넘기므로, 줄 하나라도 맨 앞 칸에서 시작하면 지워지는 들여쓰기가 없어진다. 그래서 모든 줄이
+    들여쓰기 없이 "<"로 시작하고 빈 줄이 없어야 한다(어느 줄이 깨져도 나머지가 코드로 보이지 않는다)."""
+    problems = []
+    for i, line in enumerate(html.split("\n")):
+        if not line.strip():
+            problems.append(f"{i}번째 줄이 빈 줄이다")
+        elif line != line.lstrip():
+            problems.append(f"{i}번째 줄이 들여쓰기로 시작한다: {line[:40]!r}")
+        elif not line.startswith("<"):
+            problems.append(f"{i}번째 줄이 HTML 태그가 아니라 글자로 시작한다: {line[:40]!r}")
+    return problems
+
+
+# 줄바꿈·탭·CR·줄 구분 문자가 든 제목. 실제 글 중에도 있다("\n12/8(화),  12/22(화)\n20:00~22:00 …")
+BREAKING_TITLES = (
+    "\n12/8(화),  12/22(화)\n20:00~22:00 은평구립구장 매치 상대팀 초청합니다",
+    "12/14(월) 18~20시 효창공원 매치구합니다\n",
+    "첫 줄\n\n빈 줄 다음 줄\n    네 칸 들여쓴 줄",
+    "탭\t과 CR\r과 줄 구분 과 NEL\u0085과 NBSP 뒤",
+)
+
+
+class LineBreakSafetyTest(unittest.TestCase):
+    """제목에 줄바꿈이 있어도 카드 HTML이 화면에 소스로 나오지 않는다."""
+
+    def entry(self, title):
+        return {"created": "2026-12-15", "url": "https://a/1", "source": "daum_cafe", "title": title, "intent": "상대구함"}
+
+    def test_a_card_is_a_single_line_whatever_the_title_holds(self):
+        for title in BREAKING_TITLES:
+            html = render.build_match_card(
+                card_row(title=title, reposts=[self.entry(title)], similars=[self.entry(title)]), INTENTS)
+            self.assertNotIn("\n", html, repr(title))
+            self.assertNotIn("\r", html, repr(title))
+            self.assertNotIn(" ", html, repr(title))
+
+    def test_whitespace_in_a_title_collapses_to_single_spaces(self):
+        html = render.build_match_card(card_row(title="\n12/8(화),  12/22(화)\n20:00~22:00 은평구립구장"), INTENTS)
+        self.assertIn('<div class="mc-title">12/8(화), 12/22(화) 20:00~22:00 은평구립구장</div>', html)
+
+    def test_the_list_has_no_blank_or_indented_lines_for_any_title(self):
+        rows = []
+        for i, title in enumerate(BREAKING_TITLES * 2):
+            # 접힌 글이 있는 카드와 없는 카드를 섞는다: 없는 카드는 예전에 빈 줄을 남겼다
+            extra = {"reposts": [self.entry(title)]} if i % 2 else {}
+            rows.append(card_row(url=f"https://x/{i}", title=title, match_dt=date(2026, 12, 12 + i % 3), **extra))
+        html = render.build_match_list(pd.DataFrame(rows), INTENTS, date(2026, 12, 12))
+        self.assertEqual(markdown_safe_problems(html), [])
+        # Streamlit이 넘기기 전에 하는 정리(들여쓰기 제거·앞뒤 공백 제거)가 아무것도 바꾸지 않는다
+        self.assertEqual(textwrap.dedent(html).strip(), html)
+
+    def test_the_real_sample_renders_without_blank_or_indented_lines(self):
+        df = data.build_frame(data.load_posts(data.SAMPLE_JSON))
+        html = render.build_match_list(df, INTENTS, date(2026, 12, 12))
+        self.assertEqual(markdown_safe_problems(html), [])
+
+    def test_markup_characters_in_a_title_are_escaped(self):
+        html = render.build_match_card(card_row(title='<img src=x onerror="a()"> & "따옴표"'), INTENTS)
+        self.assertNotIn("<img", html)
+        self.assertIn("&lt;img src=x onerror=&quot;a()&quot;&gt; &amp; &quot;따옴표&quot;", html)
 
 
 class MissingValueTest(unittest.TestCase):

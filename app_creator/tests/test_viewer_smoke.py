@@ -149,6 +149,25 @@ class ViewerSmokeTest(unittest.TestCase):
         self.assertNotIn("비슷한 경기 1건", "\n".join(self.texts(at.markdown)))  # 접힌 글이 따로 카드가 되어 블록이 없다
         self.assertTrue(any("재게시·비슷한 글 펼침" in t for t in self.texts(at.markdown)))
 
+    def test_titles_with_line_breaks_do_not_turn_the_list_into_code(self):
+        # 제목에 줄바꿈이 있으면 카드 HTML의 한 줄이 맨 앞 칸에서 시작해 Streamlit이 들여쓰기를 지우지 못하고,
+        # 마크다운이 그 뒤의 들여쓴 줄을 코드 블록으로 읽어 HTML 소스가 화면에 그대로 나왔다
+        path = self.tmp / "breaks.json"
+        titles = [
+            "\n12/13(일) 20-22시 불암 초청합니다\n",
+            "12/13(일) 20-22시 불암 초청합니다\n\n둘째 줄",
+            "12/13(일) 20-22시 불암산 초청합니다",  # 줄바꿈 없는 글과 섞는다
+        ]
+        crawled = [{"source": "daum_cafe", "cafe": "c", "board_id": "1", "board": "서울북부 주말축구", "dataid": str(i),
+                    "title": t, "created": "2026-12-05", "url": f"https://d/{i}"} for i, t in enumerate(titles)]
+        path.write_text(json.dumps(parsing.enrich(crawled), ensure_ascii=False), encoding="utf-8")
+        at = self.run_app(path)
+        self.assertEqual(len(at.exception), 0)
+        listing = next(t for t in self.texts(at.markdown) if 'class="match-list"' in t)
+        for i, line in enumerate(listing.split("\n")):
+            self.assertTrue(line.startswith("<"), f"{i}번째 줄이 HTML 태그로 시작하지 않는다: {line[:50]!r}")
+        self.assertIn("12/13(일) 20-22시 불암 초청합니다", listing)
+
     def test_a_post_with_several_dates_shows_one_card_per_date(self):
         path = self.tmp / "multi.json"
         crawled = [{"source": "daum_cafe", "cafe": "c", "board_id": "1", "board": "서울북부 주말축구", "dataid": "9",
