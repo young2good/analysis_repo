@@ -38,6 +38,22 @@ class VenueTokenTest(unittest.TestCase):
         # 공백 제거 후 6자 미만이면 쓰지 않는다
         self.assertEqual(venue_token(post("a", std_name=None, candidate="어린이 공원")), "")
 
+    def test_post_phrases_stuck_to_an_unmatched_candidate_are_dropped(self):
+        # "마감양정고등학교"와 "양정고등학교"가 같은 장소인데 보조 키가 달라 갈리던 문제
+        for noisy in ("마감 양정고등학교", "양정고등학교 드립니다", "완료 양정고등학교 매치", "or 양정고등학교"):
+            self.assertEqual(venue_token(post("a", std_name=None, candidate=noisy)), "양정고등학교", noisy)
+        self.assertEqual(venue_token(post("a", std_name=None, candidate="치동천체육공원 매치")), "치동천체육공원")
+
+    def test_cleaned_candidate_that_is_too_short_falls_back_to_the_original(self):
+        # 지우고 나면 "부천체육관"(5자)이라 쓸 수 없으니 이전처럼 지우기 전 값을 쓴다
+        self.assertEqual(venue_token(post("a", std_name=None, candidate="부천체육관 양도없음")), "부천체육관양도없음")
+        # 상투어만 남기고 장소 이름이 사라지는 후보는 여전히 쓰지 않는다
+        self.assertEqual(venue_token(post("a", std_name=None, candidate="축구장 매치 드립니다")), "축구장매치드립니다")
+        self.assertEqual(venue_token(post("a", std_name=None, candidate="어린이 공원")), "")
+
+    def test_matched_venue_is_never_cleaned(self):
+        self.assertEqual(venue_token(post("a", std_name="마감구장")), "마감구장")
+
     def test_weekday_letter_is_dropped_but_not_inside_words(self):
         self.assertEqual(venue_token(post("a", std_name=None, candidate="토 성수동 경수중학교")), "성수동경수중학교")
         # '일산'의 '일'은 단어의 일부라 남는다
@@ -122,6 +138,12 @@ class MarkRepostsTest(unittest.TestCase):
         b = post("b", created="2026-12-10", std_name=None, candidate="성수동경수중학교")
         mark_reposts([a, b])
         self.assertEqual(a["repost_of"], "b")
+
+    def test_unmatched_candidates_that_differ_only_by_post_phrases_group(self):
+        a = post("a", created="2026-12-08", std_name=None, candidate="양정고등학교")
+        b = post("b", created="2026-12-10", std_name=None, candidate="마감 양정고등학교")
+        mark_reposts([a, b])
+        self.assertEqual((a["repost_of"], b["repost_count"]), ("b", 1))
 
     def test_every_post_gets_the_fields_and_none_is_dropped(self):
         posts = [post("a"), post("b", date="")]

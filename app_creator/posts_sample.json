@@ -3438,9 +3438,16 @@
         "source": "naver_cafe",
         "title": "12/20 치동천체육공원 18~20시 상대팀 구합니다~",
         "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-08",
+        "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2624184",
+        "source": "naver_cafe",
+        "title": "12/20 치동천체육공원 18~20 매치팀 구합니다",
+        "intent": "상대구함"
       }
     ],
-    "repost_count": 1,
+    "repost_count": 2,
     "similar_of": "",
     "similars": [],
     "similar_count": 0

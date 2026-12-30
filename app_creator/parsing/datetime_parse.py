@@ -21,12 +21,15 @@ from datetime import date
 from .config import EVENING_WORDS, MORNING_WORDS, TIME_BANDS
 
 # ── 날짜 ────────────────────────────────────────
-# 연도가 있는 표기: 2026.12.13 / 26.12.17
-_FULL_DATE = re.compile(r'(?<!\d)(\d{4}|\d{2})\s*[./]\s*(\d{1,2})\s*[./]\s*(\d{1,2})(?!\d)')
+# 연도가 있는 표기: 2026.12.13 / 26.12.17. 마지막 숫자 바로 뒤의 콜론은 시각이다("12.12/ 12:00"의 12:00).
+_FULL_DATE = re.compile(r'(?<!\d)(\d{4}|\d{2})\s*[./]\s*(\d{1,2})\s*[./]\s*(\d{1,2})(?![\d:])')
+# 2026-12-16 처럼 하이픈으로 쓴 날짜. 시간 범위("10-12-14")와 겹치지 않게 연도 네 자리만 읽는다.
+_ISO_DATE = re.compile(r'(?<![\d-])(\d{4})-(\d{1,2})-(\d{1,2})(?![\d:-])')
 # 12월 6일 / 12월6
 _KOR_DATE = re.compile(r'(\d{1,2})월\s*(\d{1,2})일?')
-# 12/6, 12.6. 뒤에 숫자 그룹이 더 이어지는 나열("6.13.20.27일")은 날짜로 보지 않는다.
-_MD_DATE = re.compile(r'(?<![\d./])(\d{1,2})\s*[./]\s*(\d{1,2})(?!\d)(?!\s*[./]\s*\d)')
+# 12/6, 12.6. 뒤에 숫자 그룹이 더 이어지는 나열("6.13.20.27일")은 날짜로 보지 않는다. 다만 이어지는 숫자가
+# 시각이면("12.12/ 12:00~14:00") 날짜가 맞다. 앞에 "숫자-"가 붙은 것은 시간 범위의 끝이다("08-10 / 10-12"의 10 / 10).
+_MD_DATE = re.compile(r'(?<![\d./])(?<!\d-)(\d{1,2})\s*[./]\s*(\d{1,2})(?!\d)(?!\s*[./]\s*\d{1,2}(?![\d:]))')
 
 
 def _parse_created(created):
@@ -55,13 +58,14 @@ def extract_date(title: str, created="") -> str:
 
     created는 게시일("YYYY-MM-DD ..."). 연도가 없는 표기의 연도를 정하는 기준이다.
     """
-    for m in _FULL_DATE.finditer(title):
-        y, mo, d = m.groups()
-        year = int(y) + 2000 if len(y) == 2 else int(y)
-        try:
-            return date(year, int(mo), int(d)).isoformat()
-        except ValueError:
-            continue
+    for pattern in (_FULL_DATE, _ISO_DATE):
+        for m in pattern.finditer(title):
+            y, mo, d = m.groups()
+            year = int(y) + 2000 if len(y) == 2 else int(y)
+            try:
+                return date(year, int(mo), int(d)).isoformat()
+            except ValueError:
+                continue
 
     ref = _parse_created(created)
     if ref is None:

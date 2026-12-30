@@ -49,6 +49,21 @@ class DateTest(unittest.TestCase):
         self.assertEqual(extract_date("2026.11.28(토)/오전 06:00~10:00", "2026-11-26"), "2026-11-28")
         self.assertEqual(extract_date("2026.11.29.(일) 17시-19시_진건", "2026-11-26"), "2026-11-29")
 
+    def test_hyphen_date_with_year(self):
+        self.assertEqual(extract_date("2026-12-16 / 20:00~22:00 / 석수체육공원 축구장", "2026-12-09"), "2026-12-16")
+        self.assertEqual(extract_date("2026-12-20 일 20-22시 동탄 동학산11호 매치초청", "2026-12-09"), "2026-12-20")
+
+    def test_time_after_a_dotted_date_is_not_its_day(self):
+        # "12.12/ 12:00"의 12:00을 일(日)로 읽어 2012-12-12가 되던 글
+        self.assertEqual(extract_date("12.12/ 12:00~14:00 / 계남근린공원 무료초청합니다!", "2026-12-07"), "2026-12-12")
+        self.assertEqual(extract_date("12/16 / 20:00~22:00 / 석수체육공원 축구장", "2026-12-09"), "2026-12-16")
+
+    def test_time_ranges_joined_by_a_slash_are_not_a_date(self):
+        # "(08-10 / 10-12)"를 10월 10일로 읽던 글. 월 없는 "12일"은 아직 모르는 날짜다
+        self.assertEqual(extract_date("12일 오전 (08-10 / 10-12) 초청부탁드립니다", "2026-12-07"), "")
+        # 앞에 하이픈이 붙은 진짜 날짜는 그대로 읽는다
+        self.assertEqual(extract_date("서울-12/20 20시 초청", "2026-12-09"), "2026-12-20")
+
     def test_date_list_uses_first_date(self):
         self.assertEqual(extract_date("2026.12.13, 20(일) 오전 8~11시 남양주", "2026-12-09"), "2026-12-13")
 

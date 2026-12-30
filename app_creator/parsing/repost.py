@@ -35,6 +35,12 @@ import re
 _WEEKDAY_TOK = re.compile(r'(?<![가-힣])[월화수목금토일](?![가-힣])')
 # 매칭 안 된 장소 후보를 보조 키로 쓰려면 이런 단어가 들어 있어야 한다.
 _PLACE_KW = re.compile(r'공원|구장|운동장|체육|학교|센터|스타디움|경기장|그라운드|풋살|필드|축구장')
+# 장소 후보에 딸려 오는 글 상투어. 장소 이름 안에 들어갈 일이 없는 말만 넣는다("마감양정고등학교"와
+# "양정고등학교"가 같은 장소인데 보조 키가 달라 갈리던 문제). 매칭에 쓰는 후보가 아니라 보조 키에서만 지운다.
+_CANDIDATE_NOISE = re.compile(
+    r'마감|완료|매치|매칭|드립니다|모십니다|구해요|구합니다|양도|양수|무료|급구|긴급|급하게|용병|초청|초대|있음|없음|추가|교환'
+    r'|오늘|내일|이번주|저녁|평일야간|대체공휴일|크리스마스|^or|or$'
+)
 # 보조 키로 쓸 장소 후보의 최소 길이(공백 제거 후)
 _MIN_CANDIDATE_LEN = 6
 
@@ -48,9 +54,13 @@ def venue_token(post) -> str:
     std = _clean(post.get("std_name"))
     if std:
         return std
-    cand = _WEEKDAY_TOK.sub("", _clean(post.get("venue_candidate")))
-    cand = re.sub(r"\s+", "", cand)
-    return cand if len(cand) >= _MIN_CANDIDATE_LEN and _PLACE_KW.search(cand) else ""
+    cand = re.sub(r"\s+", "", _WEEKDAY_TOK.sub("", _clean(post.get("venue_candidate"))))
+    # 상투어를 지운 값을 먼저 쓰고, 지우고 나면 장소 후보로 쓸 수 없게 되는 글("부천체육관양도없음"의 "부천체육관"은
+    # 5자)은 지우기 전 값을 쓴다. 그래서 이전에 보조 키가 있던 글이 키를 잃지 않는다.
+    for token in (_CANDIDATE_NOISE.sub("", cand), cand):
+        if len(token) >= _MIN_CANDIDATE_LEN and _PLACE_KW.search(token):
+            return token
+    return ""
 
 
 def slot_key(post, time=None):
