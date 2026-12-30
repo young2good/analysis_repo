@@ -93,6 +93,14 @@ def build_match_card(r: pd.Series, ordered_intents: list) -> str:
         f'<span class="badge {intent_badge_class(intent, ordered_intents)}">{intent}</span>'
         if intent else ""
     )
+    # 한 글에 날짜가 여러 개 적혀 있으면 날짜마다 카드가 나온다. 같은 글의 몇 번째 날짜인지 알려 준다.
+    date_count = int(r.get("date_count") or 1)
+    if date_count > 1:
+        nth = int(r.get("date_index") or 0) + 1
+        badges += (
+            f' <span class="badge badge-multi" title="이 글에 적힌 경기 날짜 {date_count}개 중 {nth}번째">'
+            f'📅 {nth}/{date_count}</span>'
+        )
     badges += (
         ' <span class="badge badge-closed">마감</span>' if closed
         else ' <span class="badge badge-open">모집중</span>'

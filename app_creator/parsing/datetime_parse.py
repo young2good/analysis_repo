@@ -64,13 +64,19 @@ _BARE_MONTH = re.compile(r'(?<!\d)(\d{1,2})월')
 
 
 def _monthless_day(title):
-    """월 없이 적은 경기일("20일"). 날짜 나열의 끝 숫자("13.20.27일"의 27일, "13~15일")는 첫 날짜가 아니므로 읽지 않는다."""
+    """월 없이 적은 경기일과 그 표기가 끝나는 위치 (20, end). 없으면 None.
+    날짜 나열의 끝 숫자("13.20.27일"의 27일, "13~15일")는 첫 날짜가 아니므로 읽지 않는다."""
     for m in _MONTHLESS_DAY.finditer(title):
         before = title[:m.start()].rstrip()
         if before and (before[-1] in ",.·/~-" or before[-1].isdigit() or before[-1] == "월"):
             continue
-        return int(m.group(1))
+        return int(m.group(1)), m.end()
     return None
+
+
+def _bare_month(title):
+    """일 없이 적은 월("1월", "12월매치") 중 처음 것. 없으면 None."""
+    return next((int(m.group(1)) for m in _BARE_MONTH.finditer(title) if 1 <= int(m.group(1)) <= 12), None)
 
 
 def _upcoming_date(day, ref):
@@ -88,36 +94,233 @@ def _upcoming_date(day, ref):
     return best
 
 
-def extract_date(title: str, created="") -> str:
-    """제목에서 경기 날짜를 "YYYY-MM-DD"로 추출한다. 모르면 "".
-
-    created는 게시일("YYYY-MM-DD ..."). 연도가 없는 표기의 연도를 정하는 기준이다.
-    """
+def _first_date(title, ref):
+    """제목에서 처음 읽히는 경기일과 그 표기가 끝나는 위치 (date, end). 없으면 None."""
     for pattern in (_FULL_DATE, _ISO_DATE):
         for m in pattern.finditer(title):
             y, mo, d = m.groups()
             year = int(y) + 2000 if len(y) == 2 else int(y)
             try:
-                return date(year, int(mo), int(d)).isoformat()
+                return date(year, int(mo), int(d)), m.end()
             except ValueError:
                 continue
 
-    ref = _parse_created(created)
     if ref is None:
-        return ""
+        return None
+    # "12월 6일"과 "12/6" 표기 중 제목에서 먼저 적힌 것이 경기일이다("12. 13.(일) … (12월 20일, 27일)"의 12/13)
+    earliest = None
     for pattern in (_KOR_DATE, _MD_DATE):
         for m in pattern.finditer(title):
             d = _nearest_date(int(m.group(1)), int(m.group(2)), ref)
             if d:
-                return d.isoformat()
-    day = _monthless_day(title)
-    if day:
+                if earliest is None or m.start() < earliest[2]:
+                    earliest = (d, m.end(), m.start())
+                break
+    if earliest:
+        return earliest[0], earliest[1]
+    found = _monthless_day(title)
+    if found:
         # 일은 따로 적고 월은 앞에 한 번만 적은 글("27년 1월 경기 초청합니다 (23일 삼산)", "12월 일요일 (13일, 20일)")
-        bare_month = next((int(m.group(1)) for m in _BARE_MONTH.finditer(title) if 1 <= int(m.group(1)) <= 12), None)
+        day, end = found
+        bare_month = _bare_month(title)
         d = _nearest_date(bare_month, day, ref) if bare_month else _upcoming_date(day, ref)
         if d:
-            return d.isoformat()
-    return ""
+            return d, end
+    return None
+
+
+# ── 한 글에 날짜가 여러 개 ─────────────────────────
+# 첫 날짜 바로 뒤에 ","·"/"·"및"으로 이어지는 날짜("12월 13일, 20일, 27일", "12월18일(금) / 24일(목)",
+# "12/21, 12/28 월요일", "12월30일/1월6일/1월20일")와, 괄호 안에 날짜만 적은 목록("(13.20.27일)",
+# "(12월 20일, 27일)")을 모두 읽는다. 괄호에 다른 말이 섞이면 읽지 않는다: "(27일 교환 가능)",
+# "(12월20일 구장보유중)"은 경기 날짜가 아니라 교환 제안이다. 날짜는 많아야 _MAX_DATES개다.
+# 제목에 요일이 적혀 있으면 첫 날짜 외의 날짜가 그 요일인지 확인하고, 아니면 버린다("29,30일 수요일"의 29일은 화요일).
+_MAX_DATES = 8
+_WD = '[월화수목금토일]'
+_WEEKDAYS = '월화수목금토일'
+# 날짜 바로 뒤의 요일: "(일)", "(토요일)", "일요일", " 월 "(앞뒤 공백)
+_WEEKDAY_AFTER = re.compile(
+    r'\s*\(\s*(' + _WD + r')\s*(?:요일)?\s*\)|\s*(' + _WD + r')요일|\s+(' + _WD + r')(?=[\s,/)\d]|$)'
+)
+# 날짜 뒤에 붙은 일 단위("12/16일", "26.12.19일"). 요일("일요일")·기간("3일간")은 단위가 아니고, 바로 뒤에 숫자가
+# 오면 횟수("1일2회")라서 단위가 아니다. 다만 그 숫자가 다음 날짜("8일15일22일")면 단위다.
+_UNIT_AFTER = re.compile(r'\s*일(?!요일|[간차째전후뒤]|\d(?!\d?일))(?!\s*(?:연속|이내|마다|동안))')
+_SEP_PUNCT = re.compile(r'\s*(?:[,/·]|및|와|과)\s*')
+# "12월 28일 월 20-22시 및 1월 11,25일(월)"처럼 시간 범위를 사이에 두고 "및"으로 이어진 경우
+_SEP_AND = re.compile(r'\s*(?:\d{1,2}(?::\d{2})?\s*[-~]\s*\d{1,2}(?::\d{2})?\s*시?\s*)?및\s*')
+_TOK_KOR = re.compile(r'(\d{1,2})월\s*(\d{1,2})(일)?')
+_TOK_MD = re.compile(r'(?<!\d)(\d{1,2})\s*/\s*(\d{1,2})(?![\d:])(?!\s*-\s*\d)')
+_TOK_DAY = re.compile(r'(?<!\d)(\d{1,2})(?:(일)|(?![\d:]))')
+# 날짜 뒤에 붙으면 날짜가 아닌 일 없는 숫자: 20시, 20~22, 20-22, 20명 ...
+_NOT_A_DAY = re.compile(r'\s*(?:[시분~월명팀세개회번층부쿼원호대]|-\s*\d)')
+# 괄호(또는 끝나지 않은 괄호) 안의 내용. 날짜만 적은 목록인지 본다: "13.20.27일", "12월 20일, 27일", "13일, 20일(일)"
+_PAREN = re.compile(r'[(\[]([^()\[\]]*)(?:[)\]]|$)')
+_PURE_DATE_LIST = re.compile(
+    r'\s*(?:(\d{1,2})월\s*)?(\d{1,2}\s*일?(?:\s*[.,·/]\s*\d{1,2}\s*일?)+)\s*(?:' + _WD + r'요일|\(' + _WD + r'\))?\s*'
+)
+
+
+def _guarded_unit(title, pos):
+    """pos 바로 앞이 "일" 단위로 끝나면 True. 일 뒤에 요일·기간 표기가 이어지면 단위가 아니다."""
+    return _UNIT_AFTER.match(title, pos - 1) is not None if pos > 0 and title[pos - 1] == "일" else False
+
+
+def _read_token(title, pos, punct, prev):
+    """pos에서 시작하는 날짜 표기 하나를 (date, end)로 읽는다. 날짜가 아니거나 앞 날짜(prev)보다 늦지 않으면 None.
+    punct는 앞 구분자가 ","·"/"·"및"이었는지다. 공백만으로 이어질 때는 일 단위가 붙은 월일·일만 읽는다."""
+    year, month = prev.year, prev.month
+
+    m = _TOK_KOR.match(title, pos)
+    if m:
+        mo, d, unit = int(m.group(1)), int(m.group(2)), m.group(3)
+        if not (punct or unit):
+            return None
+        for y in (year, year + 1):
+            try:
+                found = date(y, mo, d)
+            except ValueError:
+                return None
+            if found > prev:
+                return found, m.end()
+        return None
+
+    if punct:
+        for pattern in (_FULL_DATE, _ISO_DATE):
+            m = pattern.match(title, pos)
+            if m:
+                y, mo, d = m.groups()
+                try:
+                    found = date(int(y) + 2000 if len(y) == 2 else int(y), int(mo), int(d))
+                except ValueError:
+                    return None
+                return (found, m.end()) if found > prev else None
+        m = _TOK_MD.match(title, pos)
+        if m:
+            mo, d = int(m.group(1)), int(m.group(2))
+            for y in (year, year + 1):
+                try:
+                    found = date(y, mo, d)
+                except ValueError:
+                    return None
+                if found > prev:
+                    return found, m.end()
+            return None
+
+    m = _TOK_DAY.match(title, pos)
+    if m:
+        d, unit = int(m.group(1)), m.group(2)
+        end = m.end()
+        if unit:
+            if not _guarded_unit(title, end):
+                return None
+        elif not punct or _NOT_A_DAY.match(title, end):
+            return None
+        try:
+            found = date(year, month, d)
+        except ValueError:
+            return None
+        return (found, end) if found > prev else None
+    return None
+
+
+def _read_list(title, pos, first):
+    """첫 날짜(first, 위치 pos까지) 뒤에 이어지는 날짜를 읽어 [[date, 그 날짜에 붙은 요일 또는 None], ...]로 돌려준다."""
+    entries = [[first, None]]
+    prev = first
+    while True:
+        unit = _UNIT_AFTER.match(title, pos)
+        if unit:
+            pos = unit.end()
+        weekday = _WEEKDAY_AFTER.match(title, pos)
+        if weekday:
+            entries[-1][1] = next(g for g in weekday.groups() if g)
+            pos = weekday.end()
+        sep = _SEP_PUNCT.match(title, pos) or _SEP_AND.match(title, pos)
+        if sep:
+            start, punct = sep.end(), True
+        elif pos > 0 and title[pos - 1] in "일)":  # 공백만으로 이어지는 "17일 24일 28일", "1월5일 1월12일"
+            start, punct = pos + (len(title[pos:]) - len(title[pos:].lstrip())), False
+        else:
+            break
+        token = _read_token(title, start, punct, prev)
+        if token is None:
+            break
+        prev, pos = token
+        entries.append([prev, None])
+    return entries
+
+
+def _title_weekday(title):
+    """제목에 "일요일"·"(토)" 꼴로 적힌 요일이 한 가지뿐이면 그 요일, 아니면 None."""
+    found = set(re.findall(r'(' + _WD + r')요일|\((' + _WD + r')\)', title))
+    letters = {a or b for a, b in found}
+    return letters.pop() if len(letters) == 1 else None
+
+
+def _weekday_ok(d, weekday):
+    return weekday is None or d.weekday() == _WEEKDAYS.index(weekday)
+
+
+def _listed_dates(title, ref, first):
+    """괄호 안에 날짜만 적은 목록의 날짜들. 월은 목록 안의 월, 제목의 일 없는 월, 첫 날짜의 월 순서로 쓴다."""
+    out = []
+    for paren in _PAREN.finditer(title):
+        content = paren.group(1)
+        m = _PURE_DATE_LIST.fullmatch(content)
+        if not m or "일" not in content:
+            continue
+        days = [int(n) for n in re.findall(r'\d{1,2}', m.group(2))]
+        month = int(m.group(1)) if m.group(1) else _bare_month(title)
+        weekday = None
+        wm = re.search(r'(' + _WD + r')요일|\((' + _WD + r')\)\s*$', content)
+        if wm:
+            weekday = wm.group(1) or wm.group(2)
+        for day in days:
+            if month and ref:
+                d = _nearest_date(month, day, ref)
+            elif first:
+                try:
+                    d = date(first.year, first.month, day)
+                except ValueError:
+                    d = None
+            else:
+                d = None
+            if d:
+                out.append((d, weekday))
+    return out
+
+
+def extract_dates(title: str, created="") -> list:
+    """제목에 적힌 경기 날짜를 적힌 순서대로 "YYYY-MM-DD" 목록으로 돌려준다. 하나도 모르면 [].
+
+    날짜가 하나면 길이 1이다. 한 글에 여러 날짜가 적혀 있으면("12월 13일, 20일, 27일 일요일") 날짜마다 한 건이고,
+    첫 날짜가 extract_date의 값이다.
+    """
+    ref = _parse_created(created)
+    first = _first_date(title, ref)
+    global_weekday = _title_weekday(title)
+
+    dates = []  # (날짜, 기대하는 요일)
+    if first:
+        entries = _read_list(title, first[1], first[0])
+        chain_weekday = entries[-1][1]  # "13,20,27일(일)"처럼 끝에 한 번 적은 요일은 목록 전체에 해당한다
+        for i, (d, weekday) in enumerate(entries):
+            expected = weekday or chain_weekday or global_weekday
+            if i == 0 or _weekday_ok(d, expected):
+                dates.append(d)
+    for d, weekday in _listed_dates(title, ref, first[0] if first else None):
+        if d not in dates and _weekday_ok(d, weekday or global_weekday):
+            dates.append(d)
+    return [d.isoformat() for d in dates[:_MAX_DATES]]
+
+
+def extract_date(title: str, created="") -> str:
+    """제목에서 경기 날짜를 "YYYY-MM-DD"로 추출한다. 모르면 "". 여러 개면 가장 앞에 적힌 날짜다.
+
+    created는 게시일("YYYY-MM-DD ..."). 연도가 없는 표기의 연도를 정하는 기준이다.
+    """
+    dates = extract_dates(title, created)
+    return dates[0] if dates else ""
 
 
 # ── 시간 ────────────────────────────────────────

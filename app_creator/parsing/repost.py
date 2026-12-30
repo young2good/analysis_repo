@@ -18,6 +18,10 @@
 글은 하나도 지우지 않으므로 화면에서 접고 펼칠 수 있다. 접힌 글 목록의 항목은 모두
 {created, url, source, title, intent}이다.
 
+묶는 대상은 글이 아니라 항목이다. 한 글에 경기 날짜가 여러 개 적혀 있으면 enrich가 날짜마다 한 항목으로 나누고
+(url은 같고 경기일이 다르다), 묶기는 경기일이 키에 들어 있어서 날짜마다 따로 이루어진다. 그래서 같은 글이 13일에는
+카드이고 20일에는 다른 글 밑에 접힐 수 있다. 항목은 url이 아니라 (url, 경기일)로 가린다.
+
 mark_reposts(posts)가 모든 글에 아래 필드를 채운다.
   repost_of:    같은 경기 묶음에서 접히는 글이면 묶음 대표 글의 url, 아니면 ""
   reposts:      대표 글에 매달린 같은 경기의 이전 글 목록 (최신순), 아니면 []
@@ -167,13 +171,15 @@ def mark_similar(posts):
         p["similars"] = []
         p["similar_count"] = 0
 
-    # 같은 경기로 접힌 글은 묶음 대표 글(url)별로 모아 둔다. 대표 글이 비슷한 경기로 접히면 이 글들도 따라간다.
+    # 같은 경기로 접힌 글은 묶음 대표 글별로 모아 둔다. 대표 글이 비슷한 경기로 접히면 이 글들도 따라간다.
+    # 한 글에 날짜가 여러 개면 같은 url의 항목이 날짜마다 있으므로 대표 글은 (url, 경기일)로 가린다.
+    # 같은 경기로 묶인 글은 경기일이 같다.
     times = _time_tokens(posts)
     reposts_of = {}
     slots = {}
     for p in posts:
         if p.get("repost_of"):
-            reposts_of.setdefault(p["repost_of"], []).append(p)
+            reposts_of.setdefault((p["repost_of"], p.get("match_date")), []).append(p)
             continue
         slot = slot_key(p, times[id(p)])
         if slot is not None:
@@ -187,7 +193,7 @@ def mark_similar(posts):
         for other in others:
             other["similar_of"] = rep.get("url")
             folded.append(other)
-            folded.extend(reposts_of.get(other.get("url"), []))
+            folded.extend(reposts_of.get((other.get("url"), other.get("match_date")), []))
         folded.sort(key=_recency, reverse=True)
         rep["similars"] = [_entry(p) for p in folded]
         rep["similar_count"] = len(folded)

@@ -106,7 +106,8 @@ class ViewerSmokeTest(unittest.TestCase):
     def test_old_format_file_is_explained_not_crashed(self):
         old = self.tmp / "old.json"
         sample = json.loads(data.SAMPLE_JSON.read_text(encoding="utf-8"))
-        gone = ("repost_of", "reposts", "repost_count", "similar_of", "similars", "similar_count")
+        gone = ("repost_of", "reposts", "repost_count", "similar_of", "similars", "similar_count",
+                "date_index", "date_count")
         for p in sample:
             for key in gone:
                 p.pop(key)
@@ -147,6 +148,21 @@ class ViewerSmokeTest(unittest.TestCase):
         self.assertEqual(self.count_cards(at), 2)  # 접기를 끄면 두 글이 따로 카드가 된다
         self.assertNotIn("비슷한 경기 1건", "\n".join(self.texts(at.markdown)))  # 접힌 글이 따로 카드가 되어 블록이 없다
         self.assertTrue(any("재게시·비슷한 글 펼침" in t for t in self.texts(at.markdown)))
+
+    def test_a_post_with_several_dates_shows_one_card_per_date(self):
+        path = self.tmp / "multi.json"
+        crawled = [{"source": "daum_cafe", "cafe": "c", "board_id": "1", "board": "서울북부 주말축구", "dataid": "9",
+                    "title": "12월 13일, 20일, 27일 일요일 20-22시 불암산 초청합니다", "created": "2026-12-05", "url": "https://d/m"}]
+        path.write_text(json.dumps(parsing.enrich(crawled), ensure_ascii=False), encoding="utf-8")
+        at = self.run_app(path)
+        self.assertEqual(len(at.exception), 0)
+        html = "\n".join(self.texts(at.markdown))
+        self.assertEqual(self.count_cards(at), 3)                        # 날짜마다 카드 한 장
+        for header in ("12월 13일 일요일", "12월 20일 일요일", "12월 27일 일요일"):
+            self.assertIn(header, html)
+        for badge in ("📅 1/3", "📅 2/3", "📅 3/3"):
+            self.assertIn(badge, html)
+        self.assertTrue(any("전체 글 1건" in t for t in self.texts(at.caption)))  # 글 한 건이다(항목 3개가 아니다)
 
     def test_intent_filter_also_matches_the_post_folded_inside_a_card(self):
         # 카드는 상대구함이고 기타 글이 그 안에 접혀 있다. 기타만 골라도 그 카드가 남는다

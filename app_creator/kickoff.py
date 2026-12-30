@@ -69,7 +69,8 @@ data_path = data.resolve_data_path()
 posts = data.load_posts(data_path)
 
 # 개발 편의용: json에 담긴 전체 글 수. 도시·글 구분 필터와 재게시 접기를 적용하기 전 값이다.
-total_posts = len(posts)
+# 한 글에 날짜가 여러 개면 날짜마다 항목이 있으니, 항목이 아니라 글 주소로 센다.
+total_posts = len({p["url"] for p in posts})
 if data_path == data.POSTS_JSON:
     mtime = datetime.fromtimestamp(data.POSTS_JSON.stat().st_mtime)
     mtime_slot.caption(f"마지막 업데이트: {mtime:%Y-%m-%d %H:%M} · 전체 글 {total_posts:,}건")

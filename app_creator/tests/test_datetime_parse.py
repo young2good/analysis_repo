@@ -14,6 +14,7 @@ from parsing.config import TIME_BANDS  # noqa: E402
 from parsing.datetime_parse import (  # noqa: E402
     classify_time_band,
     extract_date,
+    extract_dates,
     extract_time,
     extract_time_range,
     format_time_range,
@@ -99,10 +100,13 @@ class DateTest(unittest.TestCase):
     def test_date_list_uses_first_date(self):
         self.assertEqual(extract_date("2026.12.13, 20(일) 오전 8~11시 남양주", "2026-12-09"), "2026-12-13")
 
-    def test_dotted_day_list_is_unknown(self):
-        # 날짜 나열("13.20.27일", "6.13.20.27일")을 6/13 같은 날짜로 잘못 읽지 않는다
-        self.assertEqual(extract_date("12월 매주 일요일 13~16시 초청합니다 (13.20.27일)", "2026-12-02"), "")
-        self.assertEqual(extract_date("12월 매주 일요일 13~16시 초청합니다 (6.13.20.27일)", "2026-11-30"), "")
+    def test_dotted_day_list_is_days_of_the_month_written_elsewhere(self):
+        # 날짜 나열("13.20.27일", "6.13.20.27일")을 6/13 같은 날짜가 아니라 "12월"의 날짜들로 읽는다
+        self.assertEqual(extract_date("12월 매주 일요일 13~16시 초청합니다 (13.20.27일)", "2026-12-02"), "2026-12-13")
+        self.assertEqual(extract_date("12월 매주 일요일 13~16시 초청합니다 (6.13.20.27일)", "2026-11-30"), "2026-12-06")
+
+    def test_dotted_day_list_without_any_month_is_unknown(self):
+        self.assertEqual(extract_date("매주 일요일 13~16시 초청합니다 (13.20.27일)", "2026-12-02"), "")
 
     def test_impossible_date_is_unknown(self):
         self.assertEqual(extract_date("2/30 일 초청", "2026-02-01"), "")
@@ -112,6 +116,84 @@ class DateTest(unittest.TestCase):
 
     def test_year_unknown_without_created(self):
         self.assertEqual(extract_date("12/6 일 18-20", ""), "")
+
+
+class MultiDateTest(unittest.TestCase):
+    """한 글에 날짜가 여러 개 적힌 경우. 제목에 적힌 순서대로 모두 돌려준다."""
+
+    def dates(self, title, created="2026-12-09"):
+        return extract_dates(title, created)
+
+    def test_a_single_date_is_a_list_of_one_and_no_date_is_empty(self):
+        self.assertEqual(self.dates("12월 13일 일요일 20-22시 초청"), ["2026-12-13"])
+        self.assertEqual(self.dates("이번주 상대팀 구합니다~"), [])
+        self.assertEqual(extract_date("12월 13일, 20일 일요일", "2026-12-09"), "2026-12-13")  # extract_date는 첫 날짜
+
+    def test_days_after_the_first_date_separated_by_comma_or_slash(self):
+        d = ["2026-12-13", "2026-12-20", "2026-12-27"]
+        self.assertEqual(self.dates("12월 13일, 20일 ,27일 일요일 20~22 하남종합운동장"), d)
+        self.assertEqual(self.dates("12월13,20,27일(일)오전11시~오후2시 서울송정초등학교"), d)
+        self.assertEqual(self.dates("12월 13일 20일 27일 오후 초청합니다"), d)  # 일 단위가 붙으면 공백만으로도 이어진다
+        self.assertEqual(self.dates("12월8일15일22일 매주(화) 20시 남양주크낙새구장"), ["2026-12-08", "2026-12-15", "2026-12-22"])
+        self.assertEqual(self.dates("12월18일(금) / 24일(목) 20-22시 하남종합"), ["2026-12-18", "2026-12-24"])
+        self.assertEqual(self.dates("2026.12.13, 20(일) 오전 8~11시 남양주"), ["2026-12-13", "2026-12-20"])
+        self.assertEqual(self.dates("20일 27일 오후경기 초청합니다"), ["2026-12-20", "2026-12-27"])
+
+    def test_month_day_and_full_date_lists(self):
+        self.assertEqual(self.dates("12/21, 12/28 월요일 20~22 마도근린공원"), ["2026-12-21", "2026-12-28"])
+        self.assertEqual(self.dates("1월달 일요일 성남 경기 초청합니다. (1/10,17,24)"), ["2027-01-10", "2027-01-17", "2027-01-24"])
+        self.assertEqual(self.dates("26.12.13(일) / 26.12.27(일) 14-16시 노량진축구장"), ["2026-12-13", "2026-12-27"])
+
+    def test_a_list_can_cross_into_the_next_year(self):
+        self.assertEqual(self.dates("12월30일/1월6일/1월20일 수요일 20시~22시 축구 초청합니다."), ["2026-12-30", "2027-01-06", "2027-01-20"])
+        self.assertEqual(self.dates("12/25, 1/1일 8-10시 노량진 초청드립니다"), ["2026-12-25", "2027-01-01"])
+
+    def test_and_joins_two_months_across_a_time_range(self):
+        self.assertEqual(self.dates("12월 28일 월 20-22시 및 1월 11,25일(월) 20-22시 하남종합운동장"),
+                         ["2026-12-28", "2027-01-11", "2027-01-25"])
+
+    def test_dates_in_a_parenthesis_that_holds_nothing_else(self):
+        d = ["2026-12-13", "2026-12-20", "2026-12-27"]
+        self.assertEqual(self.dates("12월 매주 일요일 다산체육공원축구장 13~16시 초청합니다 (13.20.27일)"), d)
+        self.assertEqual(self.dates("12월 일요일 저녁 20시-22시 계양유소년축구장 초청합니다. (13일, 20일, 27일)"), d)
+        self.assertEqual(self.dates("27년 1월 경기 초청합니다 (9일, 23일)", "2026-12-12"), ["2027-01-09", "2027-01-23"])
+        # 첫 날짜는 가장 먼저 적힌 12/13이고, 괄호의 목록이 나머지를 더한다
+        self.assertEqual(self.dates("12. 13.(일) 20시 - 22시 계양유소년축구장 초청합니다. (12월 20일, 27일)"), d)
+
+    def test_exchange_offers_are_not_match_dates(self):
+        # 괄호에 다른 말이 섞인 날짜는 교환 제안이다
+        for title in (
+            "12월13일 오전06-08시 초청해주세요 (12월20일 구장보유중)",
+            "12월20일 오전6시8시 용마잔디구장 초청합니다 (27일교환 가능)",
+            "12월13일 일 오후1시-3시 (27일 교환경기로 초청해주실팀) 모십니다",
+            "19일 토요일 오전경기 초청부탁드립니다 (26일교환가능)",
+            "[완료] 12월12일(토) 오전 07-09시 아차산배수지공원 초청합니다 (12월 19일 토요일 오전 6~10시 사이 경기 교환우선",
+        ):
+            self.assertEqual(len(self.dates(title)), 1, title)
+
+    def test_periods_in_a_parenthesis_are_not_dates(self):
+        self.assertEqual(self.dates("[부천]1/12(화),26(화) 21시~23시 구장으로 둘째주(4~7일),넷째주(18일~21일) 교환매치 구합니다."),
+                         ["2027-01-12", "2027-01-26"])
+
+    def test_times_after_a_date_are_not_more_dates(self):
+        for title in ("12월 13일, 20시 초청", "12/13, 20~22시 초청", "12월 13일 / 20:00~22:00 / 구장", "12월 13일 20-22시"):
+            self.assertEqual(self.dates(title), ["2026-12-13"], title)
+
+    def test_a_date_whose_weekday_does_not_match_is_dropped(self):
+        # "수요일"인데 12/29는 화요일이다. 첫 날짜 외의 날짜만 요일로 거른다
+        self.assertEqual(self.dates("12/16일,23일,29,30일 수요일 팀업캠퍼스 20-22시"), ["2026-12-16", "2026-12-23", "2026-12-30"])
+
+    def test_each_date_may_carry_its_own_weekday(self):
+        self.assertEqual(self.dates("12월 27일(일) / 30일(수) 21-23시 율도B 매치초청"), ["2026-12-27", "2026-12-30"])
+        # 둘째 날짜의 요일이 틀리면(24일은 목요일) 그 날짜만 빠진다
+        self.assertEqual(self.dates("12월 18일(금) / 24일(수) 20-22시 하남종합"), ["2026-12-18"])
+
+    def test_at_most_eight_dates(self):
+        title = "12월 1일, 2일, 3일, 4일, 5일, 6일, 7일, 8일, 9일, 10일 매치"
+        self.assertEqual(len(self.dates(title)), 8)
+
+    def test_dates_are_distinct_and_not_repeated(self):
+        self.assertEqual(self.dates("12월 13일, 13일 매치"), ["2026-12-13"])
 
 
 class TimeRangeTest(unittest.TestCase):

@@ -334,6 +334,71 @@ class OpenEndedTimeTest(unittest.TestCase):
         self.assertEqual((early["repost_of"], late["repost_count"]), ("u2", 1))
 
 
+class MultiDateItemsTest(unittest.TestCase):
+    """한 글에 경기 날짜가 여러 개면 날짜마다 한 항목이 되고, 묶기도 날짜별로 따로 한다."""
+
+    def crawl(self, title, created, dataid, url, source="daum_cafe"):
+        return {"title": title, "created": created, "dataid": dataid, "url": url, "source": source}
+
+    def test_enrich_makes_one_item_per_date_sharing_everything_else(self):
+        items = parsing.enrich([self.crawl("12월 13일, 20일, 27일 일요일 20-22시 불암 초청합니다", "2026-12-05", "1", "m")])
+        self.assertEqual([i["match_date"] for i in items], ["2026-12-13", "2026-12-20", "2026-12-27"])
+        self.assertEqual([(i["date_index"], i["date_count"]) for i in items], [(0, 3), (1, 3), (2, 3)])
+        self.assertEqual({i["url"] for i in items}, {"m"})
+        self.assertEqual(len({(i["title"], i["std_name"], i["match_time"], i["intent"]) for i in items}), 1)
+
+    def test_the_first_date_item_is_the_input_dict_and_other_items_are_copies(self):
+        raw = self.crawl("12월 13일, 20일 일요일 20-22시 불암 초청합니다", "2026-12-05", "1", "m")
+        items = parsing.enrich([raw])
+        self.assertIs(items[0], raw)
+        self.assertIsNot(items[1], raw)
+        items[1]["reposts"].append("x")  # 항목끼리 목록을 공유하지 않는다
+        self.assertEqual(items[0]["reposts"], [])
+
+    def test_single_dated_and_undated_posts_stay_one_item(self):
+        one, none = parsing.enrich([
+            self.crawl("12월 13일 일요일 20-22시 불암 초청합니다", "2026-12-05", "1", "a"),
+            self.crawl("같이 뛰실 분", "2026-12-05", "2", "b"),
+        ])
+        self.assertEqual((one["date_index"], one["date_count"]), (0, 1))
+        self.assertEqual((none["match_date"], none["date_index"], none["date_count"]), ("", 0, 1))
+
+    def test_reposts_of_a_multi_date_post_are_grouped_per_date(self):
+        items = parsing.enrich([
+            self.crawl("12월 13일, 20일 일요일 20-22시 불암 초청합니다", "2026-12-05", "1", "old"),
+            self.crawl("12월 13일, 20일 일요일 20-22시 불암 초청합니다", "2026-12-08", "2", "new"),
+        ])
+        self.assertEqual(len(items), 4)
+        cards = [i for i in items if not i["repost_of"]]
+        self.assertEqual([(i["url"], i["match_date"], i["repost_count"]) for i in cards],
+                         [("new", "2026-12-13", 1), ("new", "2026-12-20", 1)])  # 날짜마다 새 글이 카드, 옛 글이 접힌다
+        folded = [i for i in items if i["repost_of"]]
+        self.assertEqual({(i["url"], i["repost_of"]) for i in folded}, {("old", "new")})
+
+    def test_a_post_can_be_a_card_on_one_date_and_folded_on_another(self):
+        items = parsing.enrich([
+            self.crawl("12월 13일, 20일 일요일 20-22시 불암 초청합니다", "2026-12-05", "1", "multi"),
+            self.crawl("12월 20일 일요일 20-22시 불암 초청합니다", "2026-12-08", "2", "single"),
+        ])
+        by = {(i["url"], i["match_date"]): i for i in items}
+        self.assertEqual(by[("multi", "2026-12-13")]["repost_of"], "")     # 13일은 이 글뿐이다
+        self.assertEqual(by[("multi", "2026-12-20")]["repost_of"], "single")  # 20일은 새 글이 카드다
+        self.assertEqual(by[("single", "2026-12-20")]["repost_count"], 1)
+
+    def test_similar_fold_does_not_pull_in_reposts_that_belong_to_another_date(self):
+        # 같은 url "p2"의 항목이 두 날짜에 있다. 13일 카드 밑으로 접힐 때 20일의 재게시를 끌고 오면 안 된다
+        p = [post("p", date=d, created="2026-12-05", dataid="1", intent="상대구함") for d in ("2026-12-13", "2026-12-20")]
+        p2 = [post("p2", date=d, created="2026-12-06", dataid="2", intent="상대구함") for d in ("2026-12-13", "2026-12-20")]
+        q = post("q", date="2026-12-13", created="2026-12-10", dataid="3", intent="기타")
+        items = [p[0], p[1], p2[0], p2[1], q]
+        grouped(items)
+        self.assertEqual([s["url"] for s in q["similars"]], ["p2", "p"])  # 13일의 p2와 그 재게시 p만
+        self.assertEqual(q["similar_count"], 2)
+        self.assertEqual((p2[0]["similar_of"], p2[1]["similar_of"]), ("q", ""))  # 20일의 p2는 그대로 카드다
+        self.assertEqual(p2[1]["repost_count"], 1)
+        self.assertEqual(visible(items), ["p2", "q"])
+
+
 class EnrichSimilarTest(unittest.TestCase):
     """질문에서 나온 실제 예: 같은 경기인데 한쪽 제목에만 '초청합니다'가 있다."""
     def crawl(self):

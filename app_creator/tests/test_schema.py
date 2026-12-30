@@ -32,7 +32,7 @@ def crawled(title, dataid="1", created="2026-12-10", board="서울북부 주말�
 class SchemaDefinitionTest(unittest.TestCase):
     def test_field_names_are_unique_and_cover_crawl_fields(self):
         self.assertEqual(len(FIELD_NAMES), len(set(FIELD_NAMES)))
-        self.assertEqual(len(POST_FIELDS), 26)
+        self.assertEqual(len(POST_FIELDS), 28)
         for name in CRAWL_FIELDS:
             self.assertIn(name, FIELD_NAMES)
 
@@ -67,6 +67,14 @@ class EnrichOutputTest(unittest.TestCase):
         unmapped = self.posts[2]
         self.assertIsNone(unmapped["std_name"])
         self.assertEqual(unmapped["match_date"], "")
+
+    def test_a_post_with_several_dates_gives_one_schema_complete_item_per_date(self):
+        items = parsing.enrich([crawled("12/13, 12/20 일요일 20~22시 용마폭포공원축구장 초청합니다", dataid="20")])
+        self.assertEqual([i["match_date"] for i in items], ["2026-12-13", "2026-12-20"])
+        for item in items:
+            self.assertEqual(set(item), set(FIELD_NAMES))
+        self.assertEqual(type_problems(items), [])
+        self.assertEqual([(i["date_index"], i["date_count"]) for i in items], [(0, 2), (1, 2)])
 
     def test_fixture_covers_the_similar_match_case(self):
         card = self.posts[3]

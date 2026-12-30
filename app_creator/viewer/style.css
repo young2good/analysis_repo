@@ -136,6 +136,7 @@
   padding: 2px 9px; border-radius: 999px; white-space: nowrap;
 }
 .badge-open { background: var(--pitch); color: #fff; }
+.badge-multi { background: var(--page-plane); color: var(--text-secondary); border: 1px solid var(--border); }
 .badge-closed { background: var(--page-plane); color: var(--text-muted); border: 1px solid var(--border); }
 .badge-cat-1 { background: color-mix(in srgb, var(--cat-1) 15%, transparent); color: var(--cat-1); }
 .badge-cat-2 { background: color-mix(in srgb, var(--cat-2) 15%, transparent); color: var(--cat-2); }

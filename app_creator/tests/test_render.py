@@ -155,6 +155,18 @@ class MatchCardTest(unittest.TestCase):
         self.assertNotIn("비슷한 경기", render.build_match_card(card_row(), INTENTS))  # similars 열이 없는 행도 그려진다
 
 
+class MultiDateBadgeTest(unittest.TestCase):
+    def test_card_of_a_multi_date_post_says_which_date_it_is(self):
+        html = render.build_match_card(card_row(date_index=1, date_count=3), INTENTS)
+        self.assertIn("badge-multi", html)
+        self.assertIn("📅 2/3", html)
+        self.assertIn("이 글에 적힌 경기 날짜 3개 중 2번째", html)
+
+    def test_single_date_card_and_a_row_without_the_fields_have_no_badge(self):
+        self.assertNotIn("badge-multi", render.build_match_card(card_row(date_index=0, date_count=1), INTENTS))
+        self.assertNotIn("badge-multi", render.build_match_card(card_row(), INTENTS))
+
+
 class MatchListTest(unittest.TestCase):
     TODAY = date(2026, 12, 26)
 
