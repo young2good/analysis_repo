@@ -3,8 +3,9 @@
 parse_posts.py 파이프라인에서 사용한다. 출력 형식:
   - 날짜: "YYYY-MM-DD", 모르면 "".
       연도가 없는 표기는 게시일(created)에서 가장 가까운 해로 정한다 (12월 말 글의 "1/3"은 다음 해).
+      월 없이 일만 있는 표기("20일(일)")는 게시일 3일 전 이후에 처음 오는 그 날짜로 정한다.
       월만 있는 표기("12월")나 해석할 수 없는 날짜는 날짜 미정("")으로 둔다.
-      날짜가 여러 개 나열되면 가장 앞의 날짜 하나만 쓴다.
+      날짜가 여러 개 나열되면 가장 앞의 날짜 하나만 쓴다. 단 월 없이 나열한 날짜("13.20.27일")는 미정이다.
   - 시간: 24시간제 "HH:MM". 시작·종료를 따로 반환한다.
       시간이 하나만 있으면 시작 시간으로 보고 종료 시간은 비운다. 시간을 모르면 둘 다 "".
       오전/오후 표기가 없는 시각 중 1~5시는 오후로 본다 ("2~4시" → 14:00~16:00).
@@ -16,7 +17,7 @@ parse_posts.py 파이프라인에서 사용한다. 출력 형식:
   - 시간대: 시작 시각 기준 "오전"/"낮"/"저녁", 시작 시간을 모르면 "". 구간은 config.TIME_BANDS.
 """
 import re
-from datetime import date
+from datetime import date, timedelta
 
 from .config import EVENING_WORDS, MORNING_WORDS, TIME_BANDS
 
@@ -53,6 +54,40 @@ def _nearest_date(month, day, ref):
     return best[1] if best else None
 
 
+# 월 없이 일만 적은 "20일(일)", "13일 일요일". 요일("일요일")·기간("3일간", "2일차")·"7일 이내"는 날짜가 아니다.
+_MONTHLESS_DAY = re.compile(r'(?<!\d)(\d{1,2})\s*일(?!요일|[간차째전후뒤\d])(?!\s*(?:연속|이내|마다|동안))')
+# 월이 없으면 게시일 며칠 전까지를 같은 날로 본다. 요일이 적힌 글 88건으로 정했다: 3~7일은 모두 요일이 맞고,
+# 14일로 넓히면 "27일 일요일"(12/11 게시)을 11/27로 읽는 글이 생긴다.
+_PAST_GRACE_DAYS = 3
+# 일 없이 월만 적은 "1월", "12월매치"
+_BARE_MONTH = re.compile(r'(?<!\d)(\d{1,2})월')
+
+
+def _monthless_day(title):
+    """월 없이 적은 경기일("20일"). 날짜 나열의 끝 숫자("13.20.27일"의 27일, "13~15일")는 첫 날짜가 아니므로 읽지 않는다."""
+    for m in _MONTHLESS_DAY.finditer(title):
+        before = title[:m.start()].rstrip()
+        if before and (before[-1] in ",.·/~-" or before[-1].isdigit() or before[-1] == "월"):
+            continue
+        return int(m.group(1))
+    return None
+
+
+def _upcoming_date(day, ref):
+    """ref(게시일) _PAST_GRACE_DAYS일 전 이후에 처음 오는 day일. 월이 없는 표기에 쓴다. 없는 날짜면 None."""
+    earliest = ref - timedelta(days=_PAST_GRACE_DAYS)
+    best = None
+    for offset in (-1, 0, 1, 2):
+        month = ref.month - 1 + offset
+        try:
+            d = date(ref.year + month // 12, month % 12 + 1, day)
+        except ValueError:
+            continue
+        if d >= earliest and (best is None or d < best):
+            best = d
+    return best
+
+
 def extract_date(title: str, created="") -> str:
     """제목에서 경기 날짜를 "YYYY-MM-DD"로 추출한다. 모르면 "".
 
@@ -75,6 +110,13 @@ def extract_date(title: str, created="") -> str:
             d = _nearest_date(int(m.group(1)), int(m.group(2)), ref)
             if d:
                 return d.isoformat()
+    day = _monthless_day(title)
+    if day:
+        # 일은 따로 적고 월은 앞에 한 번만 적은 글("27년 1월 경기 초청합니다 (23일 삼산)", "12월 일요일 (13일, 20일)")
+        bare_month = next((int(m.group(1)) for m in _BARE_MONTH.finditer(title) if 1 <= int(m.group(1)) <= 12), None)
+        d = _nearest_date(bare_month, day, ref) if bare_month else _upcoming_date(day, ref)
+        if d:
+            return d.isoformat()
     return ""
 
 

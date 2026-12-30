@@ -59,10 +59,42 @@ class DateTest(unittest.TestCase):
         self.assertEqual(extract_date("12/16 / 20:00~22:00 / 석수체육공원 축구장", "2026-12-09"), "2026-12-16")
 
     def test_time_ranges_joined_by_a_slash_are_not_a_date(self):
-        # "(08-10 / 10-12)"를 10월 10일로 읽던 글. 월 없는 "12일"은 아직 모르는 날짜다
-        self.assertEqual(extract_date("12일 오전 (08-10 / 10-12) 초청부탁드립니다", "2026-12-07"), "")
+        # "(08-10 / 10-12)"를 10월 10일로 읽던 글. 날짜는 월 없는 "12일"이다
+        self.assertEqual(extract_date("12일 오전 (08-10 / 10-12) 초청부탁드립니다", "2026-12-07"), "2026-12-12")
         # 앞에 하이픈이 붙은 진짜 날짜는 그대로 읽는다
         self.assertEqual(extract_date("서울-12/20 20시 초청", "2026-12-09"), "2026-12-20")
+
+    def test_day_without_month_is_the_next_such_day(self):
+        self.assertEqual(extract_date("20일(일) 18-20 다락원 초청합니다", "2026-12-14"), "2026-12-20")
+        self.assertEqual(extract_date("13일 일요일 보라매 20 ~ 22시 초청", "2026-12-10"), "2026-12-13")
+        self.assertEqual(extract_date("12일 오전 (08-10 / 10-12) 초청부탁드립니다", "2026-12-07"), "2026-12-12")
+        # 게시일 다음 달로 넘어가는 경우와 해를 넘기는 경우
+        self.assertEqual(extract_date("2일 일요일 20-22시 초청", "2026-12-30"), "2027-01-02")
+        self.assertEqual(extract_date("31일 토요일 20-22시 초청", "2026-11-29"), "2026-12-31")  # 11월에는 31일이 없다
+
+    def test_day_without_month_uses_a_month_written_elsewhere_in_the_title(self):
+        # "27년 1월 경기 (23일 삼산)"은 2027년 1월 23일이다. 게시일의 12월로 읽지 않는다
+        self.assertEqual(extract_date("27년 1월 경기 초청합니다 (23일 삼산)", "2026-12-14"), "2027-01-23")
+        self.assertEqual(extract_date("27년 1월 경기 초청합니다 (9일, 23일)", "2026-12-12"), "2027-01-09")
+        self.assertEqual(extract_date("12월 일요일(13일, 20일, 27일) 20시 - 22시 계양유소년축구장", "2026-12-09"), "2026-12-13")
+        self.assertEqual(extract_date("남양주시 오남체육공원 12월매치 17일 24일 28일 초청합니다", "2026-12-14"), "2026-12-17")
+
+    def test_day_without_month_allows_a_few_days_in_the_past_only(self):
+        # 게시일 이틀 전 경기를 알리는 글(마감 공지 등)은 이번 달, 닷새 전이면 다음 달 날짜다
+        self.assertEqual(extract_date("13일 일요일 매치 마감", "2026-12-15"), "2026-12-13")
+        self.assertEqual(extract_date("10일 매치 초청", "2026-12-15"), "2027-01-10")
+        # "27일 일요일"을 11/27(14일 전)로 읽지 않는다
+        self.assertEqual(extract_date("27일 일요일 20~22시 은평구립축구장 초청", "2026-12-11"), "2026-12-27")
+
+    def test_numbers_that_are_not_a_day_of_the_month_are_ignored(self):
+        for title in ("3일간 연속 매치 초청", "2일차 매치 모집", "7일 이내 연락주세요", "20일요일"):
+            self.assertEqual(extract_date(title, "2026-12-09"), "", title)
+        # 한 글자 접미사는 바로 붙은 경우만 본다: 장소 이름 앞의 날짜는 그대로 읽는다
+        self.assertEqual(extract_date("20일 간석체육공원 초청", "2026-12-14"), "2026-12-20")
+        self.assertEqual(extract_date("20일 전주월드컵경기장 초청", "2026-12-14"), "2026-12-20")
+        # 날짜 나열의 끝 숫자와 범위의 끝 숫자는 첫 날짜가 아니다
+        self.assertEqual(extract_date("매주 일요일 13, 20, 27일 20~22시", "2026-12-09"), "")
+        self.assertEqual(extract_date("12-14일 초청", "2026-12-09"), "")
 
     def test_date_list_uses_first_date(self):
         self.assertEqual(extract_date("2026.12.13, 20(일) 오전 8~11시 남양주", "2026-12-09"), "2026-12-13")

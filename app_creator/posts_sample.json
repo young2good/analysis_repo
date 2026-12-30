@@ -69,7 +69,7 @@
     "city": null,
     "sido": null,
     "gu": null,
-    "match_date": "",
+    "match_date": "2026-12-20",
     "start_time": "",
     "end_time": "",
     "match_time": "",
@@ -203,7 +203,7 @@
     "city": "서울특별시",
     "sido": "서울특별시",
     "gu": "강동구",
-    "match_date": "",
+    "match_date": "2026-12-20",
     "start_time": "14:00",
     "end_time": "16:00",
     "match_time": "14:00~16:00",
@@ -211,8 +211,23 @@
     "intent": "상대구함",
     "is_closed": false,
     "repost_of": "",
-    "reposts": [],
-    "repost_count": 0,
+    "reposts": [
+      {
+        "created": "2026-12-14",
+        "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628129",
+        "source": "naver_cafe",
+        "title": "20일  일요일 14시 16시 성내유수지 초청합니다.",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-14",
+        "url": "https://cafe.daum.net/skfootball/IxUz/181445",
+        "source": "daum_cafe",
+        "title": "20일 일요일 14-16 성내유수지 초청합니다",
+        "intent": "상대구함"
+      }
+    ],
+    "repost_count": 2,
     "similar_of": "",
     "similars": [],
     "similar_count": 0
@@ -1160,7 +1175,7 @@
     "city": null,
     "sido": null,
     "gu": null,
-    "match_date": "",
+    "match_date": "2026-12-21",
     "start_time": "20:00",
     "end_time": "",
     "match_time": "20:00~",
@@ -2476,7 +2491,7 @@
     "city": "남양주시",
     "sido": "경기도",
     "gu": null,
-    "match_date": "",
+    "match_date": "2026-12-17",
     "start_time": "21:00",
     "end_time": "23:00",
     "match_time": "21:00~23:00",
@@ -2484,8 +2499,30 @@
     "intent": "상대구함",
     "is_closed": false,
     "repost_of": "",
-    "reposts": [],
-    "repost_count": 0,
+    "reposts": [
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.daum.net/skfootball/IxVI/16497",
+        "source": "daum_cafe",
+        "title": "남양주시 오남체육공원 12월매치 17일 매치 초청합니다 (목요일 21~23시)",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-14",
+        "url": "https://cafe.naver.com/f-e/cafes/11367414/articles/2628205",
+        "source": "naver_cafe",
+        "title": "남양주시 오남체육공원 12월매치 17일 24일 28일 초청합니다 ( 21~23시)",
+        "intent": "상대구함"
+      },
+      {
+        "created": "2026-12-14",
+        "url": "https://cafe.daum.net/skfootball/IxVI/16486",
+        "source": "daum_cafe",
+        "title": "남양주시 오남체육공원 12월매치 17일 24일 28일 초청합니다 ( 21~23시)",
+        "intent": "상대구함"
+      }
+    ],
+    "repost_count": 3,
     "similar_of": "",
     "similars": [],
     "similar_count": 0
@@ -3791,8 +3828,16 @@
     ],
     "repost_count": 1,
     "similar_of": "",
-    "similars": [],
-    "similar_count": 0
+    "similars": [
+      {
+        "created": "2026-12-15",
+        "url": "https://cafe.daum.net/skfootball/IxUz/181490",
+        "source": "daum_cafe",
+        "title": "20일 낙성대전용구장 20~22시 초청합니다",
+        "intent": "상대구함"
+      }
+    ],
+    "similar_count": 1
   },
   {
     "source": "naver_cafe",
