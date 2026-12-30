@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import pandas as pd  # noqa: E402
 
-from viewer import render  # noqa: E402
+from viewer import data, render  # noqa: E402
 
 INTENTS = ["상대구함", "양도", "초청원함"]
 
@@ -153,6 +153,31 @@ class MatchCardTest(unittest.TestCase):
         self.assertIn("비슷한 경기 1건", html)
         self.assertNotIn("같은 경기로 이전에", html)
         self.assertNotIn("비슷한 경기", render.build_match_card(card_row(), INTENTS))  # similars 열이 없는 행도 그려진다
+
+
+class MissingValueTest(unittest.TestCase):
+    """장소·시간을 모르는 글은 "장소 미정"·"시간 미정"으로 보인다. 값이 None이든 NaN이든 같다."""
+
+    def test_none_nan_and_na_show_the_placeholders(self):
+        for missing in (None, float("nan"), pd.NA):
+            html = render.build_match_card(card_row(std_name=missing, match_time=missing), INTENTS)
+            self.assertIn("장소 미정", html, repr(missing))
+            self.assertIn("시간 미정", html, repr(missing))
+            self.assertNotIn(">nan<", html, repr(missing))
+
+    def test_known_values_are_shown_and_stripped(self):
+        html = render.build_match_card(card_row(std_name=" 용마폭포공원축구장 ", match_time=" 20:00~22:00 "), INTENTS)
+        self.assertIn('<div class="mc-venue">용마폭포공원축구장</div>', html)
+        self.assertIn('<span class="t">20:00~22:00</span>', html)
+
+    def test_posts_without_a_venue_read_from_json_render_as_a_placeholder(self):
+        # None은 DataFrame을 만들 때 NaN이 될 수 있으므로(pandas 3) 실제 읽기 경로로 확인한다
+        df = data.build_frame(data.load_posts(data.SAMPLE_JSON))
+        unmapped = df[df["std_name"].isna()]
+        self.assertFalse(unmapped.empty)  # 샘플에 장소 없는 글이 없으면 이 확인이 아무것도 보지 못한다
+        html = render.build_match_list(unmapped, INTENTS, date(2026, 12, 12))
+        self.assertIn("장소 미정", html)
+        self.assertNotIn(">nan<", html)
 
 
 class MultiDateBadgeTest(unittest.TestCase):

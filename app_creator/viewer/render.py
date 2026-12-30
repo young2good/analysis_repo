@@ -27,6 +27,12 @@ def day_header_label(dt: date | None, today: date) -> str:
     return label
 
 
+def _text(value) -> str:
+    """화면에 쓸 글자. 값이 없으면(None·NaN) 빈 문자열이다.
+    pandas는 글 열의 None을 NaN으로 바꾸고(pandas 3 이상), NaN은 `or ""`로 걸러지지 않아 "nan"이 찍힌다."""
+    return "" if pd.isna(value) else str(value).strip()
+
+
 def _short_date(iso: str) -> str:
     """'2026-08-27' → '8/27'. 실패 시 원문."""
     try:
@@ -77,8 +83,8 @@ def build_match_card(r: pd.Series, ordered_intents: list) -> str:
     title  = r["title"].replace("<", "&lt;").replace(">", "&gt;")
     closed = bool(r.get("is_closed"))
 
-    time_txt  = str(r["match_time"]).strip()
-    place_txt = str(r["std_name"] or "").strip()
+    time_txt  = _text(r["match_time"])
+    place_txt = _text(r["std_name"])
     time_html  = (
         f'<span class="t">{time_txt}</span>' if time_txt
         else '<span class="t tbd">시간 미정</span>'
