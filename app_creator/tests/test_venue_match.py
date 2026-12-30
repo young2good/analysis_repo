@@ -233,6 +233,8 @@ class RealDataTest(unittest.TestCase):
         self.assertEqual(std("12월 13일 일요일 20-22시 하남종합 초청합니다"), "하남종합운동장 주경기장")
         self.assertEqual(std("12/13(일) 오전6~8 하남종합 보조B 축구매치팀모집"), "하남종합운동장보조경기장")
         self.assertEqual(std("2026.12.16.수/20:00~22:00/하남종합운동장 보조B"), "하남종합운동장보조경기장")
+        # "주경기장"은 상투어 '경기'가 지워져 "하남 주 장"이 된 채로 매칭한다 (띄어 쓴 "하남 주 경기장")
+        self.assertEqual(std("12월 13일 일요일 10-12시 하남 주 경기장 초청"), "하남종합운동장 주경기장")
 
     def test_tancheon_alone_is_not_guessed(self):
         # 서울 송파의 탄천유수지와 성남의 탄천변은 다른 곳이라 '탄천'만으로는 매핑하지 않는다
