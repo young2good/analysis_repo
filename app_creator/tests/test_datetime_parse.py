@@ -118,6 +118,44 @@ class DateTest(unittest.TestCase):
         self.assertEqual(extract_date("12/6 일 18-20", ""), "")
 
 
+class PastDateWithWrongWeekdayTest(unittest.TestCase):
+    """이미 지난 날짜인데 요일도 맞지 않으면 날짜가 틀린 것이다. 요일을 믿고 게시일 이후 처음 오는 그 요일로 옮긴다."""
+
+    def test_wrong_month_is_corrected_by_the_weekday(self):
+        # 11/20은 금요일이고 25일 전이다. 일요일은 12/20
+        self.assertEqual(extract_date("11월 20일 일요일 오후2시~4시 감일동 축구장 (신구장) 초청", "2026-12-15"), "2026-12-20")
+
+    def test_wrong_day_is_corrected_to_the_next_such_weekday(self):
+        self.assertEqual(extract_date("12월 3일 일요일 오후 2시 ~ 4시 석수체육공원 초청합니다", "2026-12-08"), "2026-12-13")
+        self.assertEqual(extract_date("12월 9일(토) 10-12시 강서개화구장 초청합니다", "2026-12-15"), "2026-12-19")
+
+    def test_the_posting_day_itself_counts_as_the_next_weekday(self):
+        self.assertEqual(extract_date("12월 3일 일요일 초청합니다", "2026-12-13"), "2026-12-13")  # 12/13은 일요일
+
+    def test_a_past_date_that_matches_its_weekday_is_left_alone(self):
+        self.assertEqual(extract_date("12월 5일(토) 10-12시 초청합니다", "2026-12-08"), "2026-12-05")
+
+    def test_a_date_that_is_not_past_is_never_moved_even_if_the_weekday_disagrees(self):
+        # 어느 쪽이 틀렸는지 알 수 없다: 12/25는 금요일인데 토요일이라고 적었다
+        self.assertEqual(extract_date("12월 25일(토) 06:00-08:00 성남 보조경기장 초청합니다", "2026-12-14"), "2026-12-25")
+        # 게시일 며칠 전까지는 지난 날짜로 보지 않는다 (12/5는 토요일, 게시일 12/7)
+        self.assertEqual(extract_date("12월 5일(일) 초청합니다", "2026-12-07"), "2026-12-05")
+
+    def test_a_closed_post_may_point_at_a_past_match(self):
+        self.assertEqual(extract_date("(완료) 12월 5일(일) 10-12시 초청", "2026-12-14"), "2026-12-05")
+        self.assertEqual(extract_date("[마감] 12월 5일(일) 10-12시 초청", "2026-12-14"), "2026-12-05")
+
+    def test_only_a_weekday_written_right_after_the_date_is_trusted(self):
+        # 일요일이 날짜 뒤가 아니라 앞에 있으면 어느 날짜의 요일인지 알 수 없다
+        self.assertEqual(extract_date("일요일 11월 20일 오후2시 초청", "2026-12-15"), "2026-11-20")
+
+    def test_unknown_posting_day_changes_nothing(self):
+        self.assertEqual(extract_date("2026.11.20 일요일 초청", ""), "2026-11-20")
+
+    def test_the_corrected_date_is_the_start_of_a_multi_date_list(self):
+        self.assertEqual(extract_dates("11월 20일 일요일, 27일 오후 초청", "2026-12-15"), ["2026-12-20", "2026-12-27"])
+
+
 class MultiDateTest(unittest.TestCase):
     """한 글에 날짜가 여러 개 적힌 경우. 제목에 적힌 순서대로 모두 돌려준다."""
 

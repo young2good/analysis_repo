@@ -20,6 +20,7 @@ import re
 from datetime import date, timedelta
 
 from .config import EVENING_WORDS, MORNING_WORDS, TIME_BANDS
+from .intent import detect_closed
 
 # ── 날짜 ────────────────────────────────────────
 # 연도가 있는 표기: 2026.12.13 / 26.12.17. 마지막 숫자 바로 뒤의 콜론은 시각이다("12.12/ 12:00"의 12:00).
@@ -290,6 +291,25 @@ def _listed_dates(title, ref, first):
     return out
 
 
+def _weekday_after(title, end):
+    """위치 end에서 끝나는 날짜 바로 뒤에 적힌 요일 글자("일"). 없으면 None."""
+    unit = _UNIT_AFTER.match(title, end)
+    weekday = _WEEKDAY_AFTER.match(title, unit.end() if unit else end)
+    return next(g for g in weekday.groups() if g) if weekday else None
+
+
+def _past_date_by_weekday(title, d, end, ref):
+    """이미 지난 날짜인데 바로 뒤에 적힌 요일과도 맞지 않으면, 요일을 믿고 게시일 이후 처음 오는 그 요일로 옮긴다.
+
+    "11월 20일 일요일"을 12/15에 올린 글은 11/20(금요일)이 아니라 작성자가 월을 잘못 쓴 것이고, 일요일은 12/20이다.
+    새 경기를 구하는 글이 지난 날짜를 가리킬 수는 없는데 요일까지 어긋나니 날짜 쪽이 틀린 것이다. 앞으로의 날짜가 요일과
+    어긋난 글은 어느 쪽이 틀렸는지 알 수 없어 그대로 둔다. 마감 글은 지난 경기를 가리킬 수 있어 건드리지 않는다."""
+    weekday = _weekday_after(title, end)
+    if weekday is None or _weekday_ok(d, weekday) or d >= ref - timedelta(days=_PAST_GRACE_DAYS) or detect_closed(title):
+        return d
+    return ref + timedelta(days=(_WEEKDAYS.index(weekday) - ref.weekday()) % 7)
+
+
 def extract_dates(title: str, created="") -> list:
     """제목에 적힌 경기 날짜를 적힌 순서대로 "YYYY-MM-DD" 목록으로 돌려준다. 하나도 모르면 [].
 
@@ -298,6 +318,8 @@ def extract_dates(title: str, created="") -> list:
     """
     ref = _parse_created(created)
     first = _first_date(title, ref)
+    if first and ref:
+        first = (_past_date_by_weekday(title, first[0], first[1], ref), first[1])
     global_weekday = _title_weekday(title)
 
     dates = []  # (날짜, 기대하는 요일)
