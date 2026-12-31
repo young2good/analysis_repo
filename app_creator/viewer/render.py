@@ -42,6 +42,24 @@ def _html(value) -> str:
     return escape(_text(value))
 
 
+# ── 출처 표시: 사이트 로고 + 그 사이트에서 모으는 카페 이름 ──
+# 사이트마다 카페가 하나뿐이라(네이버 haha999, 다음 skfootball) source만으로 정해진다. 로고 그림은 viewer/assets/<로고>.png이고
+# styles.py가 `.src-<로고>` CSS로 만든다. 모르는 source는 값을 그대로 보여 준다.
+SOURCE_LABELS = {
+    "naver_cafe": ("naver", "모두의풋살"),
+    "daum_cafe": ("daum", "서경축구클럽"),
+}
+
+
+def source_label(source) -> str:
+    """출처 한 칸의 HTML: 알려진 사이트면 로고 + 카페 이름, 아니면 source 글자 그대로, 값이 없으면 빈 문자열.
+    로고는 꾸밈이라 보조 기술에는 숨기고(aria-hidden), 뜻은 옆의 카페 이름이 전한다."""
+    logo, name = SOURCE_LABELS.get(source if isinstance(source, str) else "", (None, None))
+    if logo is None:
+        return _html(source)
+    return f'<span class="src-logo src-{logo}" aria-hidden="true"></span>{name}'
+
+
 def _short_date(iso: str) -> str:
     """'2026-08-27' → '8/27'. 실패 시 원문."""
     try:
@@ -62,7 +80,7 @@ def _fold_rows(items: list, ordered_intents: list) -> str:
         )
         rows += (
             f'<a class="dup-row" href="{_html(d["url"])}" target="_blank">'
-            f'<span class="dup-meta">{_short_date(d["created"])} · {_html(d["source"])}</span>'
+            f'<span class="dup-meta">{_short_date(d["created"])} · {source_label(d["source"])}</span>'
             f'{badge}<span class="dup-title">{_html(d.get("title"))}</span></a>'
         )
     return rows
@@ -92,7 +110,7 @@ def build_match_card(r: pd.Series, ordered_intents: list) -> str:
     줄을 나누면 글 제목에 따라 소스가 화면에 그대로 나온다(_text 참고)."""
     url    = _html(r["url"])
     title  = _html(r["title"])
-    source = _html(r["source"])
+    source = source_label(r["source"])
     closed = bool(r.get("is_closed"))
 
     time_txt  = _html(r["match_time"])

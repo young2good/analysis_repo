@@ -138,6 +138,20 @@ class ViewerSmokeTest(unittest.TestCase):
         self.assertIsNotNone(subs)
         self.assertTrue(subs.options and all(o.startswith(short + " ") for o in subs.options))
 
+    def test_cards_show_the_site_logo_and_cafe_name_instead_of_the_source_code(self):
+        at = self.run_app(self.tmp / "missing.json")
+        self.assertEqual(len(at.exception), 0)
+        html = "\n".join(self.texts(at.markdown))
+        corners = re.findall(r'<div class="mc-src">(.*?)</div>', html)
+        self.assertTrue(corners)
+        self.assertEqual({c.split("</span>")[-1] for c in corners} - {"모두의풋살", "서경축구클럽"}, set())
+        self.assertIn('class="src-logo src-naver"', html)
+        self.assertIn('class="src-logo src-daum"', html)
+        for code in ("naver_cafe", "daum_cafe"):
+            self.assertNotIn(f'<div class="mc-src">{code}', html)
+            self.assertNotIn(f"· {code}", html)  # 접힌 글 목록에도 코드 대신 로고·이름
+        self.assertIn("url(data:image/png;base64,", html)  # 로고 그림은 CSS에 한 번
+
     def test_sub_region_and_time_band_narrow_the_list(self):
         def pick(a):
             self.pills(a, "시도 선택").set_value([self.first_sido(a)[0]])

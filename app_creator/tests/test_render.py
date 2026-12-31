@@ -13,9 +13,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import pandas as pd  # noqa: E402
 
-from viewer import data, render  # noqa: E402
+from viewer import data, render, styles  # noqa: E402
 
 INTENTS = ["상대구함", "양도", "초청원함"]
+# 출처 칸에 나오는 로고 + 카페 이름(naver_cafe → 모두의풋살, daum_cafe → 서경축구클럽)
+NAVER_LABEL = '<span class="src-logo src-naver" aria-hidden="true"></span>모두의풋살'
+DAUM_LABEL = '<span class="src-logo src-daum" aria-hidden="true"></span>서경축구클럽'
 
 
 def card_row(**kw):
@@ -76,8 +79,10 @@ class DupsDetailsTest(unittest.TestCase):
         ], INTENTS)
         self.assertIn("2번 더 올라왔어요", html)
         self.assertIn('href="https://a/1"', html)
-        self.assertIn("12/15 · daum_cafe", html)
-        self.assertIn("12/9 · naver_cafe", html)
+        self.assertIn("12/15 · " + DAUM_LABEL, html)
+        self.assertIn("12/9 · " + NAVER_LABEL, html)
+        self.assertNotIn("daum_cafe", html)
+        self.assertNotIn("naver_cafe", html)
         self.assertEqual(html.count('class="dup-row"'), 2)  # 접힌 글마다 한 줄
         self.assertIn("첫 글", html)
         self.assertIn("둘째 글", html)
@@ -88,7 +93,7 @@ class DupsDetailsTest(unittest.TestCase):
 
     def test_unreadable_date_is_shown_as_is(self):
         html = render.build_dups_details([folded("https://a/1", created=None)])
-        self.assertIn("None · daum_cafe", html)
+        self.assertIn("None · " + DAUM_LABEL, html)
 
     def test_title_and_url_cannot_inject_html(self):
         html = render.build_dups_details([folded('https://a/1"><script>', title="<b>글</b> & 글")])
@@ -116,10 +121,70 @@ class SimilarDetailsTest(unittest.TestCase):
         self.assertIn('badge badge-cat-2">양도', html)
 
 
+class SourceLabelTest(unittest.TestCase):
+    """출처는 사이트 로고 + 카페 이름으로 보여 준다(source 값 naver_cafe·daum_cafe는 화면에 나오지 않는다)."""
+
+    def test_naver_shows_the_naver_logo_and_its_cafe_name(self):
+        self.assertEqual(render.source_label("naver_cafe"), NAVER_LABEL)
+
+    def test_daum_shows_the_daum_logo_and_its_cafe_name(self):
+        self.assertEqual(render.source_label("daum_cafe"), DAUM_LABEL)
+
+    def test_an_unknown_source_is_shown_as_it_is_without_a_logo(self):
+        self.assertEqual(render.source_label("kakao_cafe"), "kakao_cafe")
+        self.assertNotIn("src-logo", render.source_label("kakao_cafe"))
+
+    def test_an_unknown_source_is_escaped(self):
+        label = render.source_label('<img src=x onerror="1">')
+        self.assertNotIn("<img", label)
+        self.assertIn("&lt;img", label)
+
+    def test_a_missing_source_is_blank_not_the_word_nan(self):
+        for value in (None, float("nan"), pd.NA, ""):
+            self.assertEqual(render.source_label(value), "", repr(value))
+
+    def test_the_card_shows_the_label_in_the_source_corner(self):
+        naver = render.build_match_card(card_row(source="naver_cafe"), INTENTS)
+        daum = render.build_match_card(card_row(source="daum_cafe"), INTENTS)
+        self.assertIn(f'<div class="mc-src">{NAVER_LABEL}</div>', naver)
+        self.assertIn(f'<div class="mc-src">{DAUM_LABEL}</div>', daum)
+        for html in (naver, daum):
+            self.assertNotIn("naver_cafe", html)
+            self.assertNotIn("daum_cafe", html)
+
+    def test_a_card_without_a_source_has_an_empty_corner_and_no_nan(self):
+        html = render.build_match_card(card_row(source=None), INTENTS)
+        self.assertIn('<div class="mc-src"></div>', html)
+        self.assertNotIn("nan", html.lower().replace("naver", ""))
+
+    def test_the_card_stays_one_markdown_safe_line_with_a_logo(self):
+        html = render.build_match_card(card_row(source="naver_cafe"), INTENTS)
+        self.assertEqual(markdown_safe_problems(html), [])
+
+
+class LogoCssTest(unittest.TestCase):
+    """로고 그림은 카드마다 싣지 않고 CSS에 한 번만 들어간다(styles.py)."""
+
+    def test_each_source_logo_has_a_css_rule_with_an_embedded_png(self):
+        for _, (logo, _name) in render.SOURCE_LABELS.items():
+            self.assertRegex(styles.APP_CSS, rf"\.src-{logo} \{{ background-image: url\(data:image/png;base64,[A-Za-z0-9+/=]+\); \}}")
+
+    def test_logo_files_are_small_real_pngs(self):
+        for _, (logo, _name) in render.SOURCE_LABELS.items():
+            raw = (Path(styles.__file__).parent / "assets" / f"{logo}.png").read_bytes()
+            self.assertEqual(raw[:8], b"\x89PNG\r\n\x1a\n", logo)
+            self.assertLess(len(raw), 10_000, logo)  # 사이트 로고는 작은 아이콘이다
+
+    def test_the_logo_is_in_the_page_once_not_once_per_card(self):
+        cards = "".join(render.build_match_card(card_row(url=f"https://x/{i}", source="naver_cafe"), INTENTS) for i in range(50))
+        self.assertNotIn("base64", cards)
+        self.assertEqual(styles.APP_CSS.count(".src-naver {"), 1)
+
+
 class MatchCardTest(unittest.TestCase):
     def test_open_card_shows_time_venue_intent_and_open_badge(self):
         html = render.build_match_card(card_row(), INTENTS)
-        for text in ("20:00~22:00", "용마폭포공원축구장", "상대구함", "badge-cat-1", "모집중", "daum_cafe", 'href="https://cafe.example/1"'):
+        for text in ("20:00~22:00", "용마폭포공원축구장", "상대구함", "badge-cat-1", "모집중", 'href="https://cafe.example/1"'):
             self.assertIn(text, html)
         self.assertNotIn("match-card closed", html)
 
