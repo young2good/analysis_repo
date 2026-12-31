@@ -3,8 +3,45 @@ import os
 import subprocess
 import sys
 from datetime import date
+from pathlib import Path
 
 from .data import BASE_DIR
+
+# 화면에 '게시글 새로고침'을 보일지 정하는 설정 이름. 환경변수나 Streamlit secrets에 둔다.
+REFRESH_SETTING = "KICKOFF_REFRESH"
+_OFF = {"0", "false", "off", "no", "n"}
+_ON = {"1", "true", "on", "yes", "y"}
+# Streamlit Community Cloud는 저장소를 이 폴더 아래에 내려받아 실행한다.
+_CLOUD_ROOT = "/mount/src"
+
+
+def read_setting(name: str) -> str | None:
+    """환경변수를 먼저 보고, 없으면 Streamlit secrets를 본다. 둘 다 없으면(secrets 파일이 없을 때도) None."""
+    value = os.environ.get(name)
+    if value is None:
+        try:
+            import streamlit as st
+            value = st.secrets.get(name)
+        except Exception:  # secrets가 없는 로컬 실행에서는 예외가 나므로 없는 것으로 본다
+            value = None
+    return None if value is None else str(value)
+
+
+def refresh_enabled(setting: str | None, base_dir: Path = BASE_DIR) -> bool:
+    """뷰어에 '게시글 새로고침'을 보일지.
+
+    새로고침은 서버 디스크의 posts_raw.json·posts_temp.json을 통째로 덮어쓰고 방문자 모두에게 적용된다.
+    그래서 배포(Streamlit Community Cloud)에서는 숨기고, 데이터는 로컬에서 만들어 올린 파일을 쓴다.
+
+    setting이 0/false/off/no면 숨기고 1/true/on/yes면 보인다(대소문자·공백 무시). 그 밖이거나 없으면
+    자동으로 정한다: Community Cloud(/mount/src 아래에서 실행)이면 숨기고, 로컬이면 보인다.
+    """
+    value = (setting or "").strip().casefold()
+    if value in _OFF:
+        return False
+    if value in _ON:
+        return True
+    return not base_dir.as_posix().startswith(_CLOUD_ROOT)
 
 
 def crawl_pages(today: date, crawl_from: date) -> int:

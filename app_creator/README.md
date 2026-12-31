@@ -10,7 +10,7 @@
 | `posts_temp.json` | 아니오 (`.gitignore`) | 파싱 결과이자 뷰어가 읽는 데이터. `parse_posts.py`가 만든다 |
 | `posts_sample.json` | 예 | 데이터 포맷 예시(게시판당 최신 5건 + 고양시 글 일부). 글 필드가 바뀔 때만 갱신한다 |
 
-저장소를 처음 받아 `posts_temp.json`이 아직 없으면 뷰어는 `posts_sample.json`을 대신 보여 준다. "게시글 새로고침"을 누르면 크롤링과 파싱이 실행되어 `posts_temp.json`이 만들어진다. 글의 필드가 바뀌면 샘플도 새 포맷으로 다시 만들어 커밋한다.
+저장소를 처음 받아 `posts_temp.json`이 아직 없으면 뷰어는 `posts_sample.json`을 대신 보여 준다. "게시글 새로고침"을 누르면 크롤링과 파싱이 실행되어 `posts_temp.json`이 만들어진다(배포 화면에서는 이 버튼이 숨겨진다. 아래 "배포" 참고). 글의 필드가 바뀌면 샘플도 새 포맷으로 다시 만들어 커밋한다.
 
 ## 로컬 실행
 
@@ -118,6 +118,7 @@ app_creator/
 
 - 설명은 `이후부터 오늘까지 작성된 글을 수집합니다. 글을 올린 날짜 기준이며 경기 날짜와는 무관합니다.`로 날짜 칸 밑에 늘 보인다. 경기 날짜는 왼쪽 필터의 경기 날짜 달력으로 거른다. 올해가 아닌 날짜를 고르면 연도도 적는다.
 - 마우스를 올려야 뜨는 도움말(`help=`)은 이 패널에 쓰지 않는다. 모바일에는 hover가 없어서 설명이 늘 보이는 글자여야 한다.
+- 배포(Streamlit Community Cloud)에서는 이 패널이 없고 제목이 전체 폭으로 나온다. 이유와 설정은 "배포"를 본다.
 - 패널 아래 한 줄은 `마지막 업데이트 <파일 수정 시각> · <기간>에 작성된 글 N건 중에서 보여 줍니다.`이다. 기간은 읽은 파일에 든 글의 작성일(`created`)의 가장 이른 날과 늦은 날이라, 위 수집 시작일 칸의 값(다음에 수집할 범위)과 다를 수 있다. 지역·요일·시간대 같은 필터는 이 글들 위에서 걸리고, N은 항목이 아니라 글(주소) 수다. 샘플 데이터를 읽을 때는 `샘플 데이터입니다`로 시작한다.
 - 문구를 만드는 함수는 `viewer/render.py`의 `crawl_range_note`·`data_range_note`, 기간은 `viewer/data.py`의 `created_range`다.
 
@@ -201,6 +202,15 @@ app_creator/
 1. 이 저장소(`analysis_repo`)를 GitHub에 push
 2. https://share.streamlit.io 에서 "New app" → 이 저장소 선택
 3. Main file path: `app_creator/kickoff.py`
-4. Deploy
+4. Advanced settings에서 Python 버전을 로컬과 같은 3.12로 고른다
+5. Deploy
 
-> Vercel은 서버리스 구조라 Streamlit(WebSocket 기반 상시 서버)을 지원하지 않아 Streamlit Community Cloud로 배포한다.
+### 배포 화면에서는 새로고침을 숨긴다
+
+- "게시글 새로고침"은 서버 디스크의 `posts_raw.json`·`posts_temp.json`을 합치지 않고 통째로 덮어쓰고, 그 결과가 접속한 모든 사람에게 보인다. 주소를 아는 누구나 누를 수 있고 크롤링도 서버에서 돈다. 그래서 배포에서는 패널을 숨긴다(`viewer/updater.py`의 `refresh_enabled`).
+- 자동 판별: Community Cloud는 저장소를 `/mount/src` 아래에 내려받아 실행하므로, 그 아래에서 돌면 숨기고 로컬이면 보인다.
+- 직접 정하려면 `KICKOFF_REFRESH`를 환경변수나 Streamlit secrets에 둔다. `0`(`false`·`off`·`no`)이면 숨기고 `1`(`true`·`on`·`yes`)이면 보인다. 배포한 화면에 패널이 보이면 앱 Settings → Secrets에 `KICKOFF_REFRESH = "0"`을 넣는다.
+- 숨긴 화면에는 "마지막 업데이트" 시각을 적지 않는다. 배포에서 파일 수정 시각은 데이터를 만든 때가 아니라 저장소를 내려받은 때라서, 읽은 글의 작성 기간만 보여 준다.
+- 데이터는 로컬에서 만든다: `python crawl_posts.py` → `python parse_posts.py`로 `posts_temp.json`을 만든다. 이 파일은 지금 `.gitignore`에 있어서 저장소에 올라가지 않으므로, 배포 화면은 `posts_sample.json`(샘플)만 보여 준다. 실제 데이터를 보여 주려면 `posts_temp.json`을 git이 추적하게 바꾸고 갱신할 때마다 커밋해야 한다.
+
+> Vercel은 서버리스(요청이 올 때만 함수를 실행하는 구조)라 계속 켜 두는 Streamlit 서버에 맞지 않고, 진입 파일(`main.py` 등의 `app`)이 없어 빌드도 실패한다(`No python entrypoint found`). 그래서 Streamlit Community Cloud로 배포한다. 저장소에 Vercel 앱이 연결돼 있으면 PR마다 실패 표시가 뜨지만 배포와는 무관하다.

@@ -1,7 +1,9 @@
 """KICKOFF — 파싱이 끝난 posts_temp.json을 읽어 화면에 보여주는 순수 뷰어.
 
 데이터 생성 파이프라인: crawl_posts.py(크롤링) → parse_posts.py(파싱) → posts_temp.json
-상단 "게시글 새로고침" 버튼으로 위 파이프라인을 화면에서 직접 실행할 수 있다.
+상단 "게시글 새로고침" 버튼으로 위 파이프라인을 화면에서 직접 실행할 수 있다(로컬 실행일 때만).
+배포(Streamlit Community Cloud)에서는 버튼이 서버 파일을 방문자 모두에게 덮어쓰게 되므로 숨기고,
+로컬에서 만들어 커밋한 posts_temp.json을 보여 준다. 보일지는 viewer/updater.py의 refresh_enabled가 정한다.
 
 이 파일은 위젯을 그리고 흐름을 잇는다. 데이터 읽기·필터·HTML 생성은 viewer/ 패키지에 있다.
 """
@@ -22,8 +24,13 @@ st.markdown(APP_CSS, unsafe_allow_html=True)
 # 위쪽 줄: 왼쪽은 제목, 오른쪽은 게시글 새로고침 패널(수집 시작일 · 설명 · 새로고침 버튼).
 # 좁은 화면(모바일)에서는 Streamlit이 두 칸을 위아래로 쌓는다. 패널 안은 위젯을 한 줄에 하나씩 쌓아
 # 칸이 좁아져도 글자가 깨지지 않게 하고, 설명은 마우스를 올려야 뜨는 help= 대신 늘 보이는 글자로 둔다.
+# 배포에서는 패널이 없고 제목만 전체 폭으로 나온다.
 today = date.today()
-col_hero, col_panel = st.columns([3, 2], gap="medium", vertical_alignment="center")
+refresh_on = updater.refresh_enabled(updater.read_setting(updater.REFRESH_SETTING))
+if refresh_on:
+    col_hero, col_panel = st.columns([3, 2], gap="medium", vertical_alignment="center")
+else:
+    col_hero, col_panel = st.container(), None
 with col_hero:
     st.markdown(
         """
@@ -35,11 +42,13 @@ with col_hero:
         """,
         unsafe_allow_html=True,
     )
-with col_panel:
-    with st.container(border=True):
-        crawl_from = st.date_input("수집 시작일", value=today.replace(day=1), max_value=today)
-        st.caption(render.crawl_range_note(crawl_from, today))
-        update_clicked = st.button("🔄 게시글 새로고침", width="stretch")
+update_clicked = False
+if col_panel is not None:
+    with col_panel:
+        with st.container(border=True):
+            crawl_from = st.date_input("수집 시작일", value=today.replace(day=1), max_value=today)
+            st.caption(render.crawl_range_note(crawl_from, today))
+            update_clicked = st.button("🔄 게시글 새로고침", width="stretch")
 
 # 마지막 업데이트와 보는 기간. 새로고침이 끝나 데이터를 읽은 뒤에 채우려고 자리만 잡아 둔다.
 mtime_slot = st.empty()
@@ -74,22 +83,33 @@ total_posts = len({p["url"] for p in posts})
 # 마지막 업데이트 시각과, 지금 화면이 어느 기간에 작성된 글을 바탕으로 하는지(이 위에 지역·요일 등 필터가 걸린다).
 # 기간은 파일에 든 글의 작성일에서 읽으므로, 수집 시작일 칸의 값(다음에 수집할 범위)과 다를 수 있다.
 range_note = render.data_range_note(data.created_range(posts), total_posts, today)
-if data_path == data.POSTS_JSON:
+if data_path != data.POSTS_JSON:
+    # 새로고침 버튼이 없는 배포에서는 그 버튼을 안내하지 않는다.
+    hint = " 게시글 새로고침을 누르면 최신 글로 바뀝니다." if refresh_on else ""
+    mtime_slot.caption(f"샘플 데이터입니다.{hint} · {range_note}")
+elif refresh_on:
     mtime = datetime.fromtimestamp(data.POSTS_JSON.stat().st_mtime)
     mtime_slot.caption(f"마지막 업데이트 {mtime:%Y-%m-%d %H:%M} · {range_note}")
 else:
-    mtime_slot.caption(f"샘플 데이터입니다. 게시글 새로고침을 누르면 최신 글로 바뀝니다. · {range_note}")
+    # 배포에서는 파일 수정 시각이 데이터를 만든 때가 아니라 저장소를 내려받은 때라, 시각은 적지 않는다.
+    mtime_slot.caption(range_note)
 
 # 글의 필드 목록은 parsing/schema.py가 정한다. 뷰어는 그 필드를 계산 없이 읽기만 하므로,
 # 필드가 빠진 옛 형식 파일은 중간에 KeyError로 죽기 전에 여기서 안내하고 멈춘다.
 if not posts:
-    st.info("표시할 글이 없습니다. 위의 '게시글 새로고침'으로 글을 수집해 주세요.")
+    st.info(
+        "표시할 글이 없습니다. 위의 '게시글 새로고침'으로 글을 수집해 주세요."
+        if refresh_on else
+        "표시할 글이 없습니다. 로컬에서 크롤링·파싱을 돌려 만든 `posts_temp.json`을 올려 주세요."
+    )
     st.stop()
 _missing = missing_fields(posts)
 if _missing:
     st.error(
         f"`{data_path.name}`이 옛 형식이라 읽을 수 없습니다 (없는 필드: {', '.join(_missing)}). "
-        "위의 '게시글 새로고침'을 누르거나 `python parse_posts.py`를 다시 실행해 주세요."
+        + ("위의 '게시글 새로고침'을 누르거나 `python parse_posts.py`를 다시 실행해 주세요."
+           if refresh_on else
+           "로컬에서 `python parse_posts.py`를 다시 실행해 만든 `posts_temp.json`을 올려 주세요.")
     )
     st.stop()
 

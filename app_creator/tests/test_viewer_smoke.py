@@ -7,6 +7,7 @@ app_creator 폴더에서 실행한다:
     python -m unittest discover -s tests -v
 """
 import json
+import os
 import re
 import sys
 import tempfile
@@ -373,6 +374,71 @@ class ViewerSmokeTest(unittest.TestCase):
         crawl_args = list(run_script.call_args_list[0].args)
         self.assertEqual(crawl_args[crawl_args.index("--max-pages") + 1], "1")  # 테스트값(viewer/updater.py)
         self.assertTrue(any("새로고침 완료" in s.label for s in at.status))  # 끝나면 진행 표시가 완료로 바뀐다
+
+    # ── 배포 화면: 새로고침이 서버 파일을 방문자 모두에게 덮어쓰므로 숨긴다 ──
+
+    def run_deployed(self, posts_json: Path, **kwargs):
+        """KICKOFF_REFRESH=0으로 배포 화면을 흉내 내 뷰어를 실행한다."""
+        with mock.patch.dict(os.environ, {"KICKOFF_REFRESH": "0"}):
+            return self.run_app(posts_json, **kwargs)
+
+    def test_deployed_view_has_no_refresh_panel_but_keeps_everything_else(self):
+        with mock.patch("viewer.updater.run_script") as run_script:
+            at = self.run_deployed(self.tmp / "missing.json")
+        self.assertEqual(len(at.exception), 0)
+        self.assertNotIn("수집 시작일", [d.label for d in at.date_input])  # 수집 시작일 칸이 없다(경기 날짜 달력은 남는다)
+        self.assertNotIn(self.REFRESH, [b.label for b in at.button])
+        shown = "\n".join(self.texts(at.markdown) + self.texts(at.caption))
+        self.assertNotIn("수집합니다", shown)  # 수집 설명도 없다
+        self.assertNotIn("게시글 새로고침", shown)  # 없는 버튼을 안내하지 않는다
+        run_script.assert_not_called()  # 크롤링은 어떤 경로로도 돌지 않는다
+        html = "\n".join(self.texts(at.markdown))
+        self.assertIn("hero-eyebrow\">KICKOFF<", html)  # 제목은 그대로 나온다
+        self.assertIn("kpi-row", html)
+        self.assertIsNotNone(self.pills(at, "시도 선택"))  # 사이드바 필터도 그대로다
+
+    def test_deployed_note_gives_the_span_without_a_misleading_update_time(self):
+        sample = json.loads(data.SAMPLE_JSON.read_text(encoding="utf-8"))
+        for p in sample:
+            p["created"] = "2026-12-10"
+        sample[0]["created"] = "2026-12-03"
+        path = self.tmp / "posts_temp.json"
+        path.write_text(json.dumps(sample, ensure_ascii=False), encoding="utf-8")
+
+        at = self.run_deployed(path)
+        self.assertEqual(len(at.exception), 0)
+        notes = [t for t in self.texts(at.caption) if "작성된 글" in t]
+        self.assertEqual(len(notes), 1)
+        self.assertIn("12월 3일부터", notes[0])
+        # 배포에서 파일 수정 시각은 저장소를 내려받은 때라 데이터를 만든 때가 아니다.
+        self.assertNotIn("마지막 업데이트", notes[0])
+
+    def test_deployed_notice_for_sample_empty_and_old_files_does_not_point_at_the_missing_button(self):
+        at = self.run_deployed(self.tmp / "missing.json")
+        self.assertTrue(any(t.startswith("샘플 데이터입니다.") for t in self.texts(at.caption)))
+
+        empty = self.tmp / "empty.json"
+        empty.write_text("[]", encoding="utf-8")
+        info = "\n".join(self.texts(self.run_deployed(empty).info))
+        self.assertIn("표시할 글이 없습니다", info)
+        self.assertNotIn("게시글 새로고침", info)
+        self.assertIn("posts_temp.json", info)
+
+        sample = json.loads(data.SAMPLE_JSON.read_text(encoding="utf-8"))
+        for p in sample:
+            p.pop("repost_of")
+        old = self.tmp / "old.json"
+        old.write_text(json.dumps(sample, ensure_ascii=False), encoding="utf-8")
+        message = "\n".join(self.texts(self.run_deployed(old).error))
+        self.assertIn("옛 형식", message)
+        self.assertIn("repost_of", message)
+        self.assertNotIn("게시글 새로고침", message)
+
+    def test_the_setting_can_force_the_refresh_panel_on(self):
+        with mock.patch.dict(os.environ, {"KICKOFF_REFRESH": "1"}):
+            at = self.run_app(self.tmp / "missing.json")
+        self.assertIn(self.REFRESH, [b.label for b in at.button])
+        self.assertIn("수집 시작일", [d.label for d in at.date_input])
 
 
 if __name__ == "__main__":
