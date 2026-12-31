@@ -13,9 +13,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import pandas as pd  # noqa: E402
 
-from viewer import data, render  # noqa: E402
+from viewer import data, render, styles  # noqa: E402
 
 INTENTS = ["상대구함", "양도", "초청원함"]
+# 출처 칸에 나오는 로고 + 카페 이름(naver_cafe → 모두의풋살, daum_cafe → 서경축구클럽)
+NAVER_LABEL = '<span class="src-logo src-naver" aria-hidden="true"></span>모두의풋살'
+DAUM_LABEL = '<span class="src-logo src-daum" aria-hidden="true"></span>서경축구클럽'
 
 
 def card_row(**kw):
@@ -76,8 +79,10 @@ class DupsDetailsTest(unittest.TestCase):
         ], INTENTS)
         self.assertIn("2번 더 올라왔어요", html)
         self.assertIn('href="https://a/1"', html)
-        self.assertIn("12/15 · daum_cafe", html)
-        self.assertIn("12/9 · naver_cafe", html)
+        self.assertIn("12/15 · " + DAUM_LABEL, html)
+        self.assertIn("12/9 · " + NAVER_LABEL, html)
+        self.assertNotIn("daum_cafe", html)
+        self.assertNotIn("naver_cafe", html)
         self.assertEqual(html.count('class="dup-row"'), 2)  # 접힌 글마다 한 줄
         self.assertIn("첫 글", html)
         self.assertIn("둘째 글", html)
@@ -88,7 +93,7 @@ class DupsDetailsTest(unittest.TestCase):
 
     def test_unreadable_date_is_shown_as_is(self):
         html = render.build_dups_details([folded("https://a/1", created=None)])
-        self.assertIn("None · daum_cafe", html)
+        self.assertIn("None · " + DAUM_LABEL, html)
 
     def test_title_and_url_cannot_inject_html(self):
         html = render.build_dups_details([folded('https://a/1"><script>', title="<b>글</b> & 글")])
@@ -116,10 +121,70 @@ class SimilarDetailsTest(unittest.TestCase):
         self.assertIn('badge badge-cat-2">양도', html)
 
 
+class SourceLabelTest(unittest.TestCase):
+    """출처는 사이트 로고 + 카페 이름으로 보여 준다(source 값 naver_cafe·daum_cafe는 화면에 나오지 않는다)."""
+
+    def test_naver_shows_the_naver_logo_and_its_cafe_name(self):
+        self.assertEqual(render.source_label("naver_cafe"), NAVER_LABEL)
+
+    def test_daum_shows_the_daum_logo_and_its_cafe_name(self):
+        self.assertEqual(render.source_label("daum_cafe"), DAUM_LABEL)
+
+    def test_an_unknown_source_is_shown_as_it_is_without_a_logo(self):
+        self.assertEqual(render.source_label("kakao_cafe"), "kakao_cafe")
+        self.assertNotIn("src-logo", render.source_label("kakao_cafe"))
+
+    def test_an_unknown_source_is_escaped(self):
+        label = render.source_label('<img src=x onerror="1">')
+        self.assertNotIn("<img", label)
+        self.assertIn("&lt;img", label)
+
+    def test_a_missing_source_is_blank_not_the_word_nan(self):
+        for value in (None, float("nan"), pd.NA, ""):
+            self.assertEqual(render.source_label(value), "", repr(value))
+
+    def test_the_card_shows_the_label_in_the_source_corner(self):
+        naver = render.build_match_card(card_row(source="naver_cafe"), INTENTS)
+        daum = render.build_match_card(card_row(source="daum_cafe"), INTENTS)
+        self.assertIn(f'<div class="mc-src">{NAVER_LABEL}</div>', naver)
+        self.assertIn(f'<div class="mc-src">{DAUM_LABEL}</div>', daum)
+        for html in (naver, daum):
+            self.assertNotIn("naver_cafe", html)
+            self.assertNotIn("daum_cafe", html)
+
+    def test_a_card_without_a_source_has_an_empty_corner_and_no_nan(self):
+        html = render.build_match_card(card_row(source=None), INTENTS)
+        self.assertIn('<div class="mc-src"></div>', html)
+        self.assertNotIn("nan", html.lower().replace("naver", ""))
+
+    def test_the_card_stays_one_markdown_safe_line_with_a_logo(self):
+        html = render.build_match_card(card_row(source="naver_cafe"), INTENTS)
+        self.assertEqual(markdown_safe_problems(html), [])
+
+
+class LogoCssTest(unittest.TestCase):
+    """로고 그림은 카드마다 싣지 않고 CSS에 한 번만 들어간다(styles.py)."""
+
+    def test_each_source_logo_has_a_css_rule_with_an_embedded_png(self):
+        for _, (logo, _name) in render.SOURCE_LABELS.items():
+            self.assertRegex(styles.APP_CSS, rf"\.src-{logo} \{{ background-image: url\(data:image/png;base64,[A-Za-z0-9+/=]+\); \}}")
+
+    def test_logo_files_are_small_real_pngs(self):
+        for _, (logo, _name) in render.SOURCE_LABELS.items():
+            raw = (Path(styles.__file__).parent / "assets" / f"{logo}.png").read_bytes()
+            self.assertEqual(raw[:8], b"\x89PNG\r\n\x1a\n", logo)
+            self.assertLess(len(raw), 10_000, logo)  # 사이트 로고는 작은 아이콘이다
+
+    def test_the_logo_is_in_the_page_once_not_once_per_card(self):
+        cards = "".join(render.build_match_card(card_row(url=f"https://x/{i}", source="naver_cafe"), INTENTS) for i in range(50))
+        self.assertNotIn("base64", cards)
+        self.assertEqual(styles.APP_CSS.count(".src-naver {"), 1)
+
+
 class MatchCardTest(unittest.TestCase):
     def test_open_card_shows_time_venue_intent_and_open_badge(self):
         html = render.build_match_card(card_row(), INTENTS)
-        for text in ("20:00~22:00", "용마폭포공원축구장", "상대구함", "badge-cat-1", "모집중", "daum_cafe", 'href="https://cafe.example/1"'):
+        for text in ("20:00~22:00", "용마폭포공원축구장", "상대구함", "badge-cat-1", "모집중", 'href="https://cafe.example/1"'):
             self.assertIn(text, html)
         self.assertNotIn("match-card closed", html)
 
@@ -289,6 +354,54 @@ class MatchListTest(unittest.TestCase):
         self.assertIn("3건", html)
 
 
+class HeaderNoteTest(unittest.TestCase):
+    """상단 안내 문구. 마우스를 올려야 뜨는 도움말이 아니라 화면에 늘 보이는 글자로 쓴다."""
+
+    TODAY = date(2026, 12, 31)
+
+    def test_crawl_range_note_says_from_which_day_to_today_and_that_it_is_the_posting_date(self):
+        note = render.crawl_range_note(date(2026, 12, 1), self.TODAY)
+        self.assertEqual(
+            note,
+            "12월 1일 이후부터 오늘까지 작성된 글을 수집합니다. 글을 올린 날짜 기준이며 경기 날짜와는 무관합니다.",
+        )
+
+    def test_crawl_range_note_follows_the_chosen_day(self):
+        self.assertTrue(render.crawl_range_note(date(2026, 12, 25), self.TODAY).startswith("12월 25일 이후부터 오늘까지"))
+        self.assertTrue(render.crawl_range_note(self.TODAY, self.TODAY).startswith("12월 31일 이후부터 오늘까지"))
+
+    def test_crawl_range_note_adds_the_year_for_another_year(self):
+        note = render.crawl_range_note(date(2025, 12, 20), date(2026, 1, 5))
+        self.assertTrue(note.startswith("2025년 12월 20일 이후부터 오늘까지"))
+
+    def test_data_range_note_in_the_same_year(self):
+        note = render.data_range_note((date(2026, 12, 2), date(2026, 12, 16)), 2893, self.TODAY)
+        self.assertEqual(note, "12월 2일부터 12월 16일까지 작성된 글 2,893건 중에서 보여 줍니다.")
+
+    def test_data_range_note_for_a_single_day(self):
+        note = render.data_range_note((date(2026, 12, 16), date(2026, 12, 16)), 20, self.TODAY)
+        self.assertEqual(note, "12월 16일에 작성된 글 20건 중에서 보여 줍니다.")
+
+    def test_data_range_note_adds_the_year_once_when_the_data_is_from_last_year(self):
+        note = render.data_range_note((date(2026, 12, 2), date(2026, 12, 16)), 2893, date(2027, 1, 1))
+        self.assertEqual(note, "2026년 12월 2일부터 12월 16일까지 작성된 글 2,893건 중에서 보여 줍니다.")
+
+    def test_data_range_note_adds_both_years_when_the_range_crosses_a_new_year(self):
+        note = render.data_range_note((date(2026, 12, 28), date(2027, 1, 3)), 50, date(2027, 1, 4))
+        self.assertEqual(note, "2026년 12월 28일부터 2027년 1월 3일까지 작성된 글 50건 중에서 보여 줍니다.")
+
+    def test_data_range_note_without_a_readable_range_still_gives_the_count(self):
+        self.assertEqual(render.data_range_note(None, 1200, self.TODAY), "전체 글 1,200건 중에서 보여 줍니다.")
+
+    def test_notes_avoid_the_tilde_that_markdown_reads_as_strikethrough(self):
+        notes = [
+            render.crawl_range_note(date(2026, 12, 1), self.TODAY),
+            render.data_range_note((date(2026, 12, 2), date(2026, 12, 16)), 10, self.TODAY),
+        ]
+        for note in notes:
+            self.assertNotIn("~", note)
+
+
 class ChipsAndKpiTest(unittest.TestCase):
     def test_no_chips_gives_empty_string(self):
         self.assertEqual(render.build_filter_chips([]), "")
@@ -299,6 +412,19 @@ class ChipsAndKpiTest(unittest.TestCase):
         self.assertIn('filter-chip accent"', html)
         self.assertIn("고양시 +1", html)
         self.assertIn("19시 이후", html)
+
+    def test_chip_text_is_escaped_because_users_type_the_venue_search(self):
+        html = render.build_filter_chips([("🥅", '장소 <b onclick="x()">백운</b> & "a"', False)])
+        self.assertNotIn("<b", html)
+        self.assertIn("&lt;b onclick=", html)
+        self.assertIn("&amp;", html)
+        self.assertEqual(html.count("<span"), 2)  # 칩 안에 새로 생긴 태그가 없다
+
+    def test_chip_text_stays_on_one_line_and_the_html_is_markdown_safe(self):
+        html = render.build_filter_chips([("🥅", "장소 백운\n\n   공원", False)])
+        self.assertEqual(markdown_safe_problems(html), [])
+        self.assertNotIn("\n", html)
+        self.assertIn("장소 백운 공원", html)  # 줄바꿈·연속 공백은 공백 하나로
 
     def test_kpi_row_shows_the_three_numbers(self):
         html = render.build_kpi_row(12, 9, 4)

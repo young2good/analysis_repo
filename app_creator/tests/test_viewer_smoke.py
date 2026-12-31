@@ -1,15 +1,17 @@
 """kickoff.py 스모크 테스트: Streamlit AppTest로 화면을 실제로 한 번 그려 본다.
 
 네트워크·서버 없이 돈다. 데이터는 tmp 파일이나 저장소의 posts_sample.json을 쓰므로 로컬의 posts_temp.json과
-무관하다. streamlit이 없는 환경에서는 건너뛴다. "데이터 업데이트"는 run_script를 가짜로 바꿔 크롤링하지 않는다.
+무관하다. streamlit이 없는 환경에서는 건너뛴다. "게시글 새로고침"은 run_script를 가짜로 바꿔 크롤링하지 않는다.
 
 app_creator 폴더에서 실행한다:
     python -m unittest discover -s tests -v
 """
 import json
+import re
 import sys
 import tempfile
 import unittest
+from datetime import date, timedelta
 from pathlib import Path
 from unittest import mock
 
@@ -22,7 +24,7 @@ except ImportError:  # pragma: no cover
     AppTest = None
 
 import parsing  # noqa: E402
-from viewer import data, filters  # noqa: E402
+from viewer import data, filters, styles  # noqa: E402
 
 
 @unittest.skipIf(AppTest is None, "streamlit이 설치된 환경에서만 실행한다")
@@ -68,6 +70,60 @@ class ViewerSmokeTest(unittest.TestCase):
         self.assertIn("kpi-row", html)
         self.assertTrue("match-card" in html or "empty-note" in html)
 
+    REFRESH = "🔄 게시글 새로고침"
+
+    def test_refresh_panel_explains_itself_with_visible_text_not_hover_help(self):
+        at = self.run_app(self.tmp / "missing.json")
+        self.assertEqual(len(at.exception), 0)
+        labels = [b.label for b in at.button]
+        self.assertIn(self.REFRESH, labels)
+        shown = "\n".join(self.texts(at.markdown) + self.texts(at.caption) + labels)
+        self.assertNotIn("데이터 업데이트", shown)  # 옛 이름이 어디에도 남지 않는다
+
+        # 마우스를 올려야 뜨는 도움말(help=)은 쓰지 않는다. 모바일에는 hover가 없다.
+        self.assertEqual(at.date_input[0].label, "수집 시작일")
+        self.assertFalse(at.date_input[0].help)
+        self.assertFalse(next(b for b in at.button if b.label == self.REFRESH).help)
+
+        today = date.today()
+        explained = [t for t in self.texts(at.caption) if "이후부터 오늘까지 작성된 글을 수집합니다" in t]
+        self.assertEqual(len(explained), 1)
+        self.assertTrue(explained[0].startswith(f"{today.month}월 1일 이후부터"))  # 기본 시작일은 이번 달 1일
+        self.assertIn("경기 날짜와는 무관", explained[0])
+
+    def test_refresh_panel_follows_the_chosen_start_day(self):
+        today = date.today()
+        picked = today - timedelta(days=3)
+        at = self.run_app(self.tmp / "missing.json", interact=lambda a: a.date_input[0].set_value(picked))
+        self.assertEqual(len(at.exception), 0)
+        year = f"{picked.year}년 " if picked.year != today.year else ""  # 올해가 아니면 연도도 적는다
+        expected = f"{year}{picked.month}월 {picked.day}일 이후부터 오늘까지"
+        self.assertTrue(any(t.startswith(expected) for t in self.texts(at.caption)), expected)
+
+    def test_header_note_gives_last_update_and_the_span_of_posts_being_viewed(self):
+        sample = json.loads(data.SAMPLE_JSON.read_text(encoding="utf-8"))
+        for p in sample:
+            p["created"] = "2026-12-10"
+        sample[0]["created"] = "2026-12-03"
+        sample[-1]["created"] = "2026-12-20"
+        path = self.tmp / "posts_temp.json"
+        path.write_text(json.dumps(sample, ensure_ascii=False), encoding="utf-8")
+
+        at = self.run_app(path)
+        self.assertEqual(len(at.exception), 0)
+        note = next(t for t in self.texts(at.caption) if "마지막 업데이트" in t)
+        self.assertRegex(note, r"마지막 업데이트 \d{4}-\d{2}-\d{2} \d{2}:\d{2}")
+        self.assertIn("12월 3일부터", note)
+        self.assertIn("12월 20일까지 작성된 글", note)
+        self.assertIn(f"글 {len({p['url'] for p in sample}):,}건 중에서", note)
+
+    def test_sample_note_also_gives_the_span_and_names_the_refresh_button(self):
+        at = self.run_app(self.tmp / "missing.json")
+        note = next(t for t in self.texts(at.caption) if "샘플 데이터입니다" in t)
+        self.assertIn("게시글 새로고침을 누르면", note)
+        self.assertIn("작성된 글", note)
+        self.assertNotIn("마지막 업데이트", note)
+
     def test_region_starts_as_everywhere_and_sub_regions_follow_the_chosen_sido(self):
         at = self.run_app(self.tmp / "missing.json")
         self.assertTrue(any("[전체 지역]" in t for t in self.texts(at.caption)))  # 기본은 특정 도시로 고정하지 않는다
@@ -81,6 +137,20 @@ class ViewerSmokeTest(unittest.TestCase):
         subs = self.pills(at, "시군구 선택")
         self.assertIsNotNone(subs)
         self.assertTrue(subs.options and all(o.startswith(short + " ") for o in subs.options))
+
+    def test_cards_show_the_site_logo_and_cafe_name_instead_of_the_source_code(self):
+        at = self.run_app(self.tmp / "missing.json")
+        self.assertEqual(len(at.exception), 0)
+        html = "\n".join(self.texts(at.markdown))
+        corners = re.findall(r'<div class="mc-src">(.*?)</div>', html)
+        self.assertTrue(corners)
+        self.assertEqual({c.split("</span>")[-1] for c in corners} - {"모두의풋살", "서경축구클럽"}, set())
+        self.assertIn('class="src-logo src-naver"', html)
+        self.assertIn('class="src-logo src-daum"', html)
+        for code in ("naver_cafe", "daum_cafe"):
+            self.assertNotIn(f'<div class="mc-src">{code}', html)
+            self.assertNotIn(f"· {code}", html)  # 접힌 글 목록에도 코드 대신 로고·이름
+        self.assertIn("url(data:image/png;base64,", html)  # 로고 그림은 CSS에 한 번
 
     def test_sub_region_and_time_band_narrow_the_list(self):
         def pick(a):
@@ -103,6 +173,100 @@ class ViewerSmokeTest(unittest.TestCase):
     def count_cards(self, at):
         return "\n".join(self.texts(at.markdown)).count('class="match-card')
 
+    def day_labels(self, at):
+        """화면에 그려진 날짜 헤더 글자("12월 12일 토요일")."""
+        return [m.strip() for m in re.findall(r'class="day-header">([^<]+)', "\n".join(self.texts(at.markdown)))]
+
+    @staticmethod
+    def venue_box(at):
+        return next(t for t in at.text_input if t.label == "장소 검색")
+
+    def venues_on_cards(self, at):
+        return re.findall(r'class="mc-venue">([^<]*)<', "\n".join(self.texts(at.markdown)))
+
+    def test_filters_are_all_in_the_sidebar_and_no_popover_is_left(self):
+        at = self.run_app(self.tmp / "missing.json")
+        self.assertEqual(len(at.exception), 0)
+        self.assertEqual(at.get("popover"), [])  # 접어 두는 "세부 필터" 팝오버가 없다
+        in_sidebar = {b.label for b in at.sidebar.get("button_group")}
+        for label in ("시도 선택", "글 구분", "요일", "시간대", "미완성 포함"):
+            self.assertIn(label, in_sidebar)
+        self.assertEqual([t.label for t in at.sidebar.text_input], ["장소 검색"])
+        self.assertTrue(any(c.label == "마감된 글 제외" for c in at.sidebar.checkbox))
+        # 메인 영역에는 필터 위젯이 없다(수집 시작일과 새로고침 버튼뿐)
+        self.assertEqual([b.label for b in at.main.get("button_group")], [])
+        self.assertNotIn("세부 필터", "\n".join(self.texts(at.markdown) + self.texts(at.caption)))
+
+    def test_the_weekday_chips_key_matches_the_css_that_keeps_them_on_one_line(self):
+        at = self.run_app(self.tmp / "missing.json")
+        key = self.pills(at, "요일").key
+        self.assertEqual(key, "weekday_pills")
+        self.assertIn(f".st-key-{key}", styles.APP_CSS)  # 키를 바꾸면 CSS도 함께 바꿔야 7칸이 한 줄에 들어간다
+
+    def test_venue_search_box_explains_itself_with_visible_text(self):
+        at = self.run_app(self.tmp / "missing.json")
+        box = self.venue_box(at)
+        self.assertFalse(box.help)  # hover 도움말을 쓰지 않는다
+        self.assertTrue(box.placeholder)
+        self.assertTrue(any("쉼표" in t for t in self.texts(at.sidebar.caption)))
+        self.assertEqual(box.value, "")
+
+    def test_venue_search_narrows_the_cards_to_matching_venues(self):
+        missing = self.tmp / "missing.json"
+        everything = self.run_app(missing)
+        venues = self.venues_on_cards(everything)
+        self.assertGreater(len(set(venues)), 1)  # 샘플에 장소가 여러 곳이라야 아래 비교가 의미 있다
+        term = venues[0]
+
+        at = self.run_app(missing, interact=lambda a: self.venue_box(a).set_value(term))
+        self.assertEqual(len(at.exception), 0)
+        shown = self.venues_on_cards(at)
+        self.assertTrue(shown)
+        self.assertTrue(all(term in v for v in shown))
+        self.assertLess(len(shown), len(venues))
+        self.assertIn(f'<span class="fc-ic">🥅</span>장소 {term}</span>', "\n".join(self.texts(at.markdown)))  # 활성 필터 칩
+
+    def test_venue_search_with_a_comma_finds_several_venues(self):
+        missing = self.tmp / "missing.json"
+        venues = sorted(set(self.venues_on_cards(self.run_app(missing))))
+        self.assertGreater(len(venues), 1)
+        a, b = venues[0], venues[-1]
+        at = self.run_app(missing, interact=lambda x: self.venue_box(x).set_value(f"{a}, {b}"))
+        self.assertEqual(set(self.venues_on_cards(at)), {a, b})
+
+    def test_venue_search_that_matches_nothing_shows_an_empty_list_without_errors(self):
+        at = self.run_app(self.tmp / "missing.json", interact=lambda a: self.venue_box(a).set_value("없는경기장zzz"))
+        self.assertEqual(len(at.exception), 0)
+        self.assertEqual(self.venues_on_cards(at), [])
+        self.assertTrue(any("0개 표시 중" in t for t in self.texts(at.caption)))
+
+    def test_what_is_typed_in_the_venue_search_never_becomes_html(self):
+        typed = '<b onclick="x()">백운</b>'
+        at = self.run_app(self.tmp / "missing.json", interact=lambda a: self.venue_box(a).set_value(typed))
+        self.assertEqual(len(at.exception), 0)
+        html = "\n".join(self.texts(at.markdown))
+        self.assertNotIn("<b onclick", html)
+        self.assertIn("&lt;b onclick=", html)
+
+    def test_weekday_chips_keep_only_the_chosen_weekdays(self):
+        missing = self.tmp / "missing.json"
+        everything = self.run_app(missing)
+        self.assertEqual(self.pills(everything, "요일").value, [])
+        self.assertEqual(self.pills(everything, "요일").options, filters.WEEKDAY_OPTIONS)
+        weekdays_shown = {label.split()[-1] for label in self.day_labels(everything)}
+        self.assertGreater(len(weekdays_shown), 1)  # 샘플에 요일이 여러 가지라야 아래 비교가 의미 있다
+        chip = '<span class="fc-ic">📆</span>'  # 활성 필터 칩 (위젯 이름표의 📆와 구별한다)
+        self.assertNotIn(chip, "\n".join(self.texts(everything.markdown)))  # 안 골랐으면 칩이 없다
+
+        picked = next(w for w in ("토요일", "일요일") if w in weekdays_shown)
+        at = self.run_app(missing, interact=lambda a: self.pills(a, "요일").set_value([picked[0]]))
+        self.assertEqual(len(at.exception), 0)
+        labels = self.day_labels(at)
+        self.assertTrue(labels)
+        self.assertEqual({label.split()[-1] for label in labels}, {picked})  # 고른 요일의 헤더만 남는다
+        self.assertLess(self.count_cards(at), self.count_cards(everything))
+        self.assertIn(f"{chip}{picked[0]}</span>", "\n".join(self.texts(at.markdown)))  # 활성 필터 칩
+
     def test_old_format_file_is_explained_not_crashed(self):
         old = self.tmp / "old.json"
         sample = json.loads(data.SAMPLE_JSON.read_text(encoding="utf-8"))
@@ -116,6 +280,7 @@ class ViewerSmokeTest(unittest.TestCase):
         self.assertEqual(len(at.exception), 0)
         message = "\n".join(self.texts(at.error))
         self.assertIn("옛 형식", message)
+        self.assertIn("게시글 새로고침", message)  # 화면에 있는 버튼 이름 그대로 안내한다
         for key in gone:
             self.assertIn(key, message)
 
@@ -181,7 +346,7 @@ class ViewerSmokeTest(unittest.TestCase):
             self.assertIn(header, html)
         for badge in ("📅 1/3", "📅 2/3", "📅 3/3"):
             self.assertIn(badge, html)
-        self.assertTrue(any("전체 글 1건" in t for t in self.texts(at.caption)))  # 글 한 건이다(항목 3개가 아니다)
+        self.assertTrue(any("글 1건 중에서" in t for t in self.texts(at.caption)))  # 글 한 건이다(항목 3개가 아니다)
 
     def test_intent_filter_also_matches_the_post_folded_inside_a_card(self):
         # 카드는 상대구함이고 기타 글이 그 안에 접혀 있다. 기타만 골라도 그 카드가 남는다
@@ -195,7 +360,9 @@ class ViewerSmokeTest(unittest.TestCase):
         empty.write_text("[]", encoding="utf-8")
         at = self.run_app(empty)
         self.assertEqual(len(at.exception), 0)
-        self.assertTrue(any("표시할 글이 없습니다" in t for t in self.texts(at.info)))
+        info = "\n".join(self.texts(at.info))
+        self.assertIn("표시할 글이 없습니다", info)
+        self.assertIn("게시글 새로고침", info)  # 화면에 있는 버튼 이름 그대로 안내한다
 
     def test_update_button_runs_crawl_then_parse(self):
         with mock.patch("viewer.updater.run_script", return_value="ok") as run_script:
@@ -205,6 +372,7 @@ class ViewerSmokeTest(unittest.TestCase):
         self.assertEqual(names, ["crawl_posts.py", "parse_posts.py"])
         crawl_args = list(run_script.call_args_list[0].args)
         self.assertEqual(crawl_args[crawl_args.index("--max-pages") + 1], "1")  # 테스트값(viewer/updater.py)
+        self.assertTrue(any("새로고침 완료" in s.label for s in at.status))  # 끝나면 진행 표시가 완료로 바뀐다
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 """KICKOFF — 파싱이 끝난 posts_temp.json을 읽어 화면에 보여주는 순수 뷰어.
 
 데이터 생성 파이프라인: crawl_posts.py(크롤링) → parse_posts.py(파싱) → posts_temp.json
-상단 "데이터 업데이트" 버튼으로 위 파이프라인을 화면에서 직접 실행할 수 있다.
+상단 "게시글 새로고침" 버튼으로 위 파이프라인을 화면에서 직접 실행할 수 있다.
 
 이 파일은 위젯을 그리고 흐름을 잇는다. 데이터 읽기·필터·HTML 생성은 viewer/ 패키지에 있다.
 """
@@ -18,38 +18,38 @@ from viewer.styles import APP_CSS
 # ── UI ─────────────────────────────────────────
 st.set_page_config(page_title="KICKOFF · 수도권 축구 매칭", page_icon="⚽", layout="wide")
 st.markdown(APP_CSS, unsafe_allow_html=True)
-st.markdown(
-    """
-    <div class="app-hero">
-      <div class="hero-eyebrow">KICKOFF</div>
-      <div class="hero-title">이번 주 축구,<br><span class="hl">어디서</span> 할까? <span class="hl">누구랑</span> 할까?</div>
-      <div class="hero-sub">Find your match. Kick off.<br>서울·경기·인천 축구 매칭·양도·초청 경기를 한곳에서</div>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
 
-col_btn, col_from, col_mtime = st.columns([1, 1, 2], vertical_alignment="center")
-with col_btn:
-    update_clicked = st.button("🔄 데이터 업데이트", help="크롤링 → 파싱 순서로 실행 후 화면을 갱신합니다")
-with col_from:
-    today = date.today()
-    crawl_from = st.date_input(
-        "수집 시작일 (작성일 기준, 오늘까지 수집)",
-        value=today.replace(day=1),
-        max_value=today,
-        help="이 날짜부터 오늘까지 '작성된' 게시글을 수집합니다. "
-             "제목에 적힌 경기 날짜와는 무관하며, 경기 날짜는 아래 상세 필터의 달력으로 조회하세요.",
+# 위쪽 줄: 왼쪽은 제목, 오른쪽은 게시글 새로고침 패널(수집 시작일 · 설명 · 새로고침 버튼).
+# 좁은 화면(모바일)에서는 Streamlit이 두 칸을 위아래로 쌓는다. 패널 안은 위젯을 한 줄에 하나씩 쌓아
+# 칸이 좁아져도 글자가 깨지지 않게 하고, 설명은 마우스를 올려야 뜨는 help= 대신 늘 보이는 글자로 둔다.
+today = date.today()
+col_hero, col_panel = st.columns([3, 2], gap="medium", vertical_alignment="center")
+with col_hero:
+    st.markdown(
+        """
+        <div class="app-hero">
+          <div class="hero-eyebrow">KICKOFF</div>
+          <div class="hero-title">이번 주 축구,<br><span class="hl">어디서</span> 할까? <span class="hl">누구랑</span> 할까?</div>
+          <div class="hero-sub">Find your match. Kick off.<br>서울·경기·인천 축구 매칭·양도·초청 경기를 한곳에서</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
-with col_mtime:
-    mtime_slot = st.empty()  # 업데이트 완료 후 최신 시각으로 채우기 위해 자리만 확보
+with col_panel:
+    with st.container(border=True):
+        crawl_from = st.date_input("수집 시작일", value=today.replace(day=1), max_value=today)
+        st.caption(render.crawl_range_note(crawl_from, today))
+        update_clicked = st.button("🔄 게시글 새로고침", width="stretch")
+
+# 마지막 업데이트와 보는 기간. 새로고침이 끝나 데이터를 읽은 뒤에 채우려고 자리만 잡아 둔다.
+mtime_slot = st.empty()
 
 crawl_to = today
 
 if update_clicked:
     # 게시판당 최대 페이지 수(테스트값 ↔ 운영값)는 viewer/updater.py의 crawl_pages()에서 정한다.
     crawl_pages = updater.crawl_pages(today, crawl_from)
-    with st.status("데이터 업데이트 중...", expanded=True) as status:
+    with st.status("게시글 새로고침 중...", expanded=True) as status:
         try:
             st.write(f"1/2 크롤링 중... (작성일 {crawl_from} ~ {crawl_to})")
             st.code(updater.run_script(
@@ -60,9 +60,9 @@ if update_clicked:
             ))
             st.write("2/2 파싱 중... (parse_posts.py)")
             st.code(updater.run_script("parse_posts.py"))
-            status.update(label="업데이트 완료 — 아래 목록은 최신 데이터입니다", state="complete", expanded=False)
+            status.update(label="새로고침 완료 — 아래 목록은 최신 게시글입니다", state="complete", expanded=False)
         except Exception as e:
-            status.update(label="업데이트 실패 — 기존 데이터로 표시합니다", state="error")
+            status.update(label="새로고침 실패 — 기존 데이터로 표시합니다", state="error")
             st.error(f"{e}")
 
 data_path = data.resolve_data_path()
@@ -71,22 +71,25 @@ posts = data.load_posts(data_path)
 # 개발 편의용: json에 담긴 전체 글 수. 도시·글 구분 필터와 재게시 접기를 적용하기 전 값이다.
 # 한 글에 날짜가 여러 개면 날짜마다 항목이 있으니, 항목이 아니라 글 주소로 센다.
 total_posts = len({p["url"] for p in posts})
+# 마지막 업데이트 시각과, 지금 화면이 어느 기간에 작성된 글을 바탕으로 하는지(이 위에 지역·요일 등 필터가 걸린다).
+# 기간은 파일에 든 글의 작성일에서 읽으므로, 수집 시작일 칸의 값(다음에 수집할 범위)과 다를 수 있다.
+range_note = render.data_range_note(data.created_range(posts), total_posts, today)
 if data_path == data.POSTS_JSON:
     mtime = datetime.fromtimestamp(data.POSTS_JSON.stat().st_mtime)
-    mtime_slot.caption(f"마지막 업데이트: {mtime:%Y-%m-%d %H:%M} · 전체 글 {total_posts:,}건")
+    mtime_slot.caption(f"마지막 업데이트 {mtime:%Y-%m-%d %H:%M} · {range_note}")
 else:
-    mtime_slot.caption(f"샘플 데이터입니다 (전체 글 {total_posts:,}건). 업데이트를 누르면 최신 글로 바뀝니다.")
+    mtime_slot.caption(f"샘플 데이터입니다. 게시글 새로고침을 누르면 최신 글로 바뀝니다. · {range_note}")
 
 # 글의 필드 목록은 parsing/schema.py가 정한다. 뷰어는 그 필드를 계산 없이 읽기만 하므로,
 # 필드가 빠진 옛 형식 파일은 중간에 KeyError로 죽기 전에 여기서 안내하고 멈춘다.
 if not posts:
-    st.info("표시할 글이 없습니다. 위의 '데이터 업데이트'로 글을 수집해 주세요.")
+    st.info("표시할 글이 없습니다. 위의 '게시글 새로고침'으로 글을 수집해 주세요.")
     st.stop()
 _missing = missing_fields(posts)
 if _missing:
     st.error(
         f"`{data_path.name}`이 옛 형식이라 읽을 수 없습니다 (없는 필드: {', '.join(_missing)}). "
-        "위의 '데이터 업데이트'를 누르거나 `python parse_posts.py`를 다시 실행해 주세요."
+        "위의 '게시글 새로고침'을 누르거나 `python parse_posts.py`를 다시 실행해 주세요."
     )
     st.stop()
 
@@ -104,12 +107,12 @@ has_reposts = bool(filters.folded_mask(df).any())
 
 # ── 필터 상태 초기화 ────────────────────────────
 selected_dates = None
-selected_venues = None
 df_complete = None
 date_filter_label = None
 include_no_date = include_no_time = include_no_place = False
 
-# ── 사이드바: 핵심 필터 (보기 방식 · 지역) ───────
+# ── 사이드바 ①: 보기 방식 · 지역 ────────────────
+# 필터는 모두 왼쪽 사이드바에 펼쳐 둔다(팝오버로 접어 두지 않는다). 아래 ②가 이어서 그린다.
 with st.sidebar:
     st.markdown('<div class="side-label">🔍 보기 방식</div>', unsafe_allow_html=True)
     view_mode = st.segmented_control(
@@ -156,8 +159,10 @@ with st.sidebar:
 # 재게시·비슷한 글 접기: 카드 대표행만 남기고 접히는 글 제거 (이후 필터·KPI는 대표행 기준, 글 구분 필터만 접힌 글도 봄)
 df = filters.fold_reposts(df, dedup_on)
 
-# ── 세부 필터: 팝오버 (글 구분 · 미완성 포함 · 날짜 · 장소) ──
-with st.popover("세부 필터", icon="⚙️"):
+# ── 사이드바 ②: 글 구분 · 마감 · 요일 · 시간대 · 장소 검색 · 미완성 포함 · 경기 날짜 ──
+# 재게시 접기를 거친 df가 있어야 df_complete와 날짜 달력을 만들 수 있어서 ①과 따로 연다.
+with st.sidebar:
+    st.divider()
     st.markdown('<div class="side-label">🏷️ 글 구분</div>', unsafe_allow_html=True)
     selected_intents = st.pills(
         "글 구분",
@@ -167,6 +172,18 @@ with st.popover("세부 필터", icon="⚙️"):
         label_visibility="collapsed",
     )
     exclude_closed = st.checkbox("마감된 글 제외", value=False)
+
+    st.markdown('<div class="side-label">📆 요일</div>', unsafe_allow_html=True)
+    # key는 style.css가 이 칩 줄만 골라 좌우 여백을 줄이는 데 쓴다(7개가 사이드바 한 줄에 들어가게).
+    selected_weekdays = st.pills(
+        "요일",
+        options=filters.WEEKDAY_OPTIONS,
+        selection_mode="multi",
+        default=[],
+        key="weekday_pills",
+        label_visibility="collapsed",
+        help="경기 날짜의 요일 기준입니다. 아무것도 고르지 않으면 전체이고, 고르면 경기 날짜를 모르는 글은 빠집니다.",
+    ) or []
 
     st.markdown('<div class="side-label">🕐 시간대</div>', unsafe_allow_html=True)
     selected_bands = st.pills(
@@ -178,6 +195,14 @@ with st.popover("세부 필터", icon="⚙️"):
         help="경기 시작 시각 기준입니다(오전 ~11:59, 낮 ~17:59, 저녁 18시부터). "
              "아무것도 고르지 않으면 전체이고, 고르면 시간을 모르는 글은 빠집니다.",
     ) or []
+
+    # 장소는 칩을 누르는 대신 이름의 일부를 쳐서 찾는다(장소가 100곳이 넘어 칩으로는 펼칠 수 없다).
+    # 쓰는 법은 마우스를 올려야 뜨는 도움말이 아니라 화면에 늘 보이는 글자로 적는다.
+    st.markdown('<div class="side-label">🥅 장소</div>', unsafe_allow_html=True)
+    venue_query = st.text_input(
+        "장소 검색", placeholder="예: 백운공원, 하남 주경기장", label_visibility="collapsed",
+    )
+    st.caption("장소 이름의 일부를 입력하세요. 쉼표(,)로 여러 곳을 함께 찾습니다.")
 
     if view_mode == VIEW_FILTERED:
         st.divider()
@@ -226,17 +251,6 @@ with st.popover("세부 필터", icon="⚙️"):
             if df_complete.empty:
                 st.warning("조건에 맞는 게시글이 없습니다.")
 
-        st.divider()
-        st.markdown('<div class="side-label">🥅 장소</div>', unsafe_allow_html=True)
-        venues = sorted(df_complete["std_name"].dropna().unique().tolist())
-        if venues:
-            selected_venues = st.pills(
-                "장소 선택", options=venues, selection_mode="multi",
-                default=venues, label_visibility="collapsed",
-            )
-        else:
-            selected_venues = []
-
 # ── 활성 필터 칩 ────────────────────────────────
 chips: list[tuple[str, str, bool]] = []
 region_label = filters.region_summary(selected_sidos, selected_subs)
@@ -252,6 +266,9 @@ if selected_intents and set(selected_intents) != set(all_intents):
     chips.append(("🏷️", _label, False))
 if exclude_closed:
     chips.append(("⛔", "모집중만", False))
+if selected_weekdays and set(selected_weekdays) != set(filters.WEEKDAY_OPTIONS):
+    # 칩을 고른 순서가 아니라 월~일 순서로 보여 준다
+    chips.append(("📆", "·".join(w for w in filters.WEEKDAY_OPTIONS if w in selected_weekdays), False))
 if selected_bands and set(selected_bands) != set(filters.TIME_BAND_OPTIONS):
     chips.append(("🕐", "·".join(selected_bands), False))
 if not dedup_on and has_reposts:
@@ -263,10 +280,8 @@ _incomplete_on = [
 ]
 if _incomplete_on:
     chips.append(("🧩", f"{'·'.join(_incomplete_on)} 미완성 포함", False))
-if selected_venues and df_complete is not None:
-    _venue_total = df_complete["std_name"].dropna().nunique()
-    if 0 < len(selected_venues) < _venue_total:
-        chips.append(("🥅", f"장소 {len(selected_venues)}곳", False))
+if filters.venue_terms(venue_query):
+    chips.append(("🥅", f"장소 {' '.join(venue_query.split())}", False))
 
 if chips:
     st.markdown(render.build_filter_chips(chips), unsafe_allow_html=True)
@@ -277,7 +292,9 @@ view = filters.apply_filters(
     view_mode=view_mode, selected_sidos=selected_sidos, selected_subs=selected_subs,
     selected_intents=selected_intents, exclude_closed=exclude_closed,
     selected_bands=selected_bands, include_no_time=include_no_time,
-    selected_dates=selected_dates, selected_venues=selected_venues,
+    selected_weekdays=selected_weekdays, include_no_date=include_no_date,
+    venue_query=venue_query, include_no_place=include_no_place,
+    selected_dates=selected_dates,
 )
 
 # ── KPI 요약 ────────────────────────────────────

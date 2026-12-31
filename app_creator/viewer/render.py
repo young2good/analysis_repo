@@ -1,13 +1,13 @@
-"""화면에 그릴 HTML 문자열을 만든다 (매치 카드·날짜 헤더·활성 필터 칩·KPI). streamlit을 쓰지 않는다."""
+"""화면에 그릴 HTML 문자열과 안내 문구를 만든다 (매치 카드·날짜 헤더·활성 필터 칩·KPI·상단 안내). streamlit을 쓰지 않는다."""
 from datetime import date, timedelta
 from html import escape
 
 import pandas as pd
 
+from .filters import WEEKDAY_OPTIONS
+
 # 카테고리(글 구분) 태그에 순서대로 배정하는 고정 색상 슬롯 (최대 8개, 이후는 마지막 슬롯 재사용)
 CATEGORICAL_SLOTS = 8
-
-WEEKDAY_KO = ["월", "화", "수", "목", "금", "토", "일"]
 
 
 def intent_badge_class(intent: str, ordered_intents: list) -> str:
@@ -19,7 +19,7 @@ def intent_badge_class(intent: str, ordered_intents: list) -> str:
 def day_header_label(dt: date | None, today: date) -> str:
     if dt is None:
         return "📌 날짜 미정"
-    label = f"{dt.month}월 {dt.day}일 {WEEKDAY_KO[dt.weekday()]}요일"
+    label = f"{dt.month}월 {dt.day}일 {WEEKDAY_OPTIONS[dt.weekday()]}요일"
     if dt == today:
         label += ' <span class="day-chip">오늘</span>'
     elif dt == today + timedelta(days=1):
@@ -42,6 +42,24 @@ def _html(value) -> str:
     return escape(_text(value))
 
 
+# ── 출처 표시: 사이트 로고 + 그 사이트에서 모으는 카페 이름 ──
+# 사이트마다 카페가 하나뿐이라(네이버 haha999, 다음 skfootball) source만으로 정해진다. 로고 그림은 viewer/assets/<로고>.png이고
+# styles.py가 `.src-<로고>` CSS로 만든다. 모르는 source는 값을 그대로 보여 준다.
+SOURCE_LABELS = {
+    "naver_cafe": ("naver", "모두의풋살"),
+    "daum_cafe": ("daum", "서경축구클럽"),
+}
+
+
+def source_label(source) -> str:
+    """출처 한 칸의 HTML: 알려진 사이트면 로고 + 카페 이름, 아니면 source 글자 그대로, 값이 없으면 빈 문자열.
+    로고는 꾸밈이라 보조 기술에는 숨기고(aria-hidden), 뜻은 옆의 카페 이름이 전한다."""
+    logo, name = SOURCE_LABELS.get(source if isinstance(source, str) else "", (None, None))
+    if logo is None:
+        return _html(source)
+    return f'<span class="src-logo src-{logo}" aria-hidden="true"></span>{name}'
+
+
 def _short_date(iso: str) -> str:
     """'2026-08-27' → '8/27'. 실패 시 원문."""
     try:
@@ -62,7 +80,7 @@ def _fold_rows(items: list, ordered_intents: list) -> str:
         )
         rows += (
             f'<a class="dup-row" href="{_html(d["url"])}" target="_blank">'
-            f'<span class="dup-meta">{_short_date(d["created"])} · {_html(d["source"])}</span>'
+            f'<span class="dup-meta">{_short_date(d["created"])} · {source_label(d["source"])}</span>'
             f'{badge}<span class="dup-title">{_html(d.get("title"))}</span></a>'
         )
     return rows
@@ -92,7 +110,7 @@ def build_match_card(r: pd.Series, ordered_intents: list) -> str:
     줄을 나누면 글 제목에 따라 소스가 화면에 그대로 나온다(_text 참고)."""
     url    = _html(r["url"])
     title  = _html(r["title"])
-    source = _html(r["source"])
+    source = source_label(r["source"])
     closed = bool(r.get("is_closed"))
 
     time_txt  = _html(r["match_time"])
@@ -165,15 +183,46 @@ def build_match_list(df: pd.DataFrame, ordered_intents: list, today: date) -> st
 
 # ── 활성 필터 칩 · KPI ──────────────────────────
 def build_filter_chips(chips: list) -> str:
-    """chips는 (아이콘, 글자, 강조 여부) 목록. 비어 있으면 빈 문자열."""
+    """chips는 (아이콘, 글자, 강조 여부) 목록. 비어 있으면 빈 문자열.
+    글자는 HTML로 이스케이프한다: 장소 검색어처럼 사용자가 친 글이 들어오기 때문이다."""
     if not chips:
         return ""
     chip_html = "".join(
         f'<span class="filter-chip{" accent" if acc else ""}">'
-        f'<span class="fc-ic">{ic}</span>{txt}</span>'
+        f'<span class="fc-ic">{ic}</span>{_html(txt)}</span>'
         for ic, txt, acc in chips
     )
     return f'<div class="filter-chips">{chip_html}</div>'
+
+
+# ── 상단 안내 문구 (수집 시작일 설명 · 지금 보는 글의 기간) ──
+# 이 문구들은 화면에 늘 보이는 글자로 둔다. 마우스를 올려야 뜨는 도움말(help=)은 모바일에서 쓸 수 없다.
+# "~"는 마크다운에서 취소선으로 읽힐 수 있어 "부터 … 까지"로 쓴다.
+def _day_text(d: date, with_year: bool) -> str:
+    return f"{d.year}년 {d.month}월 {d.day}일" if with_year else f"{d.month}월 {d.day}일"
+
+
+def crawl_range_note(crawl_from: date, today: date) -> str:
+    """수집 시작일 칸 밑 설명. 어느 날짜의 글부터 모으는지, 그 날짜가 무엇의 날짜인지를 밝힌다."""
+    return (
+        f"{_day_text(crawl_from, crawl_from.year != today.year)} 이후부터 오늘까지 작성된 글을 수집합니다. "
+        "글을 올린 날짜 기준이며 경기 날짜와는 무관합니다."
+    )
+
+
+def data_range_note(created_range: tuple | None, total_posts: int, today: date) -> str:
+    """지금 화면이 어느 기간에 작성된 글 몇 건을 바탕으로 하는지(이 위에 지역·요일 같은 필터가 걸린다).
+    올해가 아닌 날짜가 끼면 연도도 적는다(같은 해면 앞쪽에만)."""
+    if created_range is None:
+        return f"전체 글 {total_posts:,}건 중에서 보여 줍니다."
+    start, end = created_range
+    with_year = start.year != today.year or end.year != today.year
+    if start == end:
+        span = f"{_day_text(start, with_year)}에 작성된"
+    else:
+        end_text = _day_text(end, with_year and end.year != start.year)
+        span = f"{_day_text(start, with_year)}부터 {end_text}까지 작성된"
+    return f"{span} 글 {total_posts:,}건 중에서 보여 줍니다."
 
 
 def build_kpi_row(total: int, open_count: int, week_count: int) -> str:
