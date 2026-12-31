@@ -120,6 +120,29 @@ def weekday_mask(df: pd.DataFrame, selected_weekdays: list) -> pd.Series:
     return weekday_names(df).isin(set(selected_weekdays) - {""})
 
 
+def venue_terms(query: str) -> list:
+    """장소 검색어를 [[낱말, ...], ...]로 푼다. 쉼표로 나눈 덩어리는 하나라도 맞으면 되고(여러 곳을 함께 찾기),
+    덩어리 안의 낱말은 공백으로 나눠 모두 들어 있어야 한다("하남 주경기장"). 대소문자는 구별하지 않는다.
+    비었거나 쉼표·공백뿐이면 빈 목록이고, 빈 목록은 장소를 거르지 않는다는 뜻이다."""
+    groups = [[word.casefold() for word in chunk.split()] for chunk in (query or "").split(",")]
+    return [g for g in groups if g]
+
+
+def venue_mask(df: pd.DataFrame, query: str) -> pd.Series:
+    """장소 이름(std_name)이 검색어에 맞는 글. 검색어가 비었으면 전부. 장소를 모르는 글은 검색어가 있으면 걸리지 않는다."""
+    groups = venue_terms(query)
+    if not groups:
+        return pd.Series(True, index=df.index)
+    names = df["std_name"].fillna("").astype(str).str.casefold()
+    mask = pd.Series(False, index=df.index)
+    for words in groups:
+        hit = pd.Series(True, index=df.index)
+        for word in words:
+            hit &= names.str.contains(word, regex=False)
+        mask |= hit
+    return mask
+
+
 def intent_mask(df: pd.DataFrame, selected_intents: list) -> pd.Series:
     """글 구분 필터에 걸리는 카드. 카드 대표 글의 구분뿐 아니라 그 카드 안에 접힌 글(비슷한 경기)의 구분이
     하나라도 고른 구분이면 남긴다. 같은 경기로 접힌 글은 대표 글과 구분이 같아 따로 볼 필요가 없다."""
@@ -167,11 +190,13 @@ def apply_filters(df: pd.DataFrame, df_complete: pd.DataFrame | None, *, view_mo
                   selected_sidos: list, selected_subs: list, selected_intents: list, exclude_closed: bool,
                   selected_bands: list, include_no_time: bool,
                   selected_weekdays: list, include_no_date: bool,
-                  selected_dates: set | None, selected_venues: list | None) -> pd.DataFrame:
-    """지역·글 구분·마감·시간대·요일, (필터보기일 때) 날짜·장소까지 적용한 화면용 표.
+                  venue_query: str, include_no_place: bool,
+                  selected_dates: set | None) -> pd.DataFrame:
+    """지역·글 구분·마감·시간대·요일·장소 검색, (필터보기일 때) 날짜 범위까지 적용한 화면용 표.
     df_complete는 필터보기에서만 쓰는 complete_rows 결과다(지역은 이미 걸러져 있다).
     시간대를 골랐을 때 시간을 모르는 글은 빠지고, 필터보기에서 "시간 미완성 포함"을 켰으면 남는다.
     요일도 같아서, 경기일을 모르는 글은 빠지고 필터보기에서 "날짜 미완성 포함"을 켰으면 남는다.
+    장소 검색도 같아서, 검색어가 있으면 장소를 모르는 글은 빠지고 필터보기에서 "장소 미완성 포함"을 켰으면 남는다.
     요일은 카드 대표 글 기준이다: 재게시·비슷한 경기로 접힌 글은 대표 글과 경기일이 같아 요일도 같다."""
     if view_mode == VIEW_ALL:
         view = rows_in_region(df, selected_sidos, selected_subs)
@@ -193,16 +218,17 @@ def apply_filters(df: pd.DataFrame, df_complete: pd.DataFrame | None, *, view_mo
             if view_mode == VIEW_FILTERED and include_no_date:
                 in_weekday |= weekday_names(view) == ""
             view = view[in_weekday]
+        if venue_terms(venue_query):
+            in_venue = venue_mask(view, venue_query)
+            if view_mode == VIEW_FILTERED and include_no_place:
+                in_venue |= view["std_name"].isna() | (view["std_name"].astype(str).str.strip() == "")
+            view = view[in_venue]
 
     if view_mode == VIEW_FILTERED and not view.empty:
         if selected_dates is not None:
             # 날짜 미완성 포함 시, 날짜 없는 행은 범위 필터에서 제외하지 않고 유지
             no_date = view["match_date"].astype(str).str.strip() == ""
             view = view[view["match_date"].isin(selected_dates) | no_date]
-        if selected_venues:
-            # 장소 미완성 포함 시, 장소 없는 행은 장소 필터에서 제외하지 않고 유지
-            no_place = view["std_name"].isna() | (view["std_name"].astype(str).str.strip() == "")
-            view = view[view["std_name"].isin(selected_venues) | no_place]
     return view
 
 

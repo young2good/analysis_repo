@@ -264,7 +264,7 @@ class ApplyFiltersTest(unittest.TestCase):
         args = dict(
             view_mode=VIEW_ALL, selected_sidos=["경기도"], selected_subs=[], selected_intents=[], exclude_closed=False,
             selected_bands=[], include_no_time=False, selected_weekdays=[], include_no_date=False,
-            selected_dates=None, selected_venues=None,
+            venue_query="", include_no_place=False, selected_dates=None,
         )
         args.update(overrides)
         return filters.apply_filters(self.df, df_complete, **args)
@@ -319,13 +319,28 @@ class ApplyFiltersTest(unittest.TestCase):
         view = self.run_filters(complete, view_mode=VIEW_FILTERED, selected_dates={"2026-12-30"})
         self.assertEqual(self.ids(view), [7])  # 12/30 글은 없고, 날짜 없는 7번만 남는다
 
-    def test_venue_filter_keeps_placeless_rows_that_were_let_in(self):
+    def test_venue_search_keeps_placeless_rows_that_were_let_in(self):
         complete = filters.complete_rows(filters.rows_in_region(self.df, ["경기도"], []), False, False, True)
-        view = self.run_filters(complete, view_mode=VIEW_FILTERED, selected_venues=["없는경기장"])
-        self.assertEqual(self.ids(view), [8])
+        for include, expected in ((False, []), (True, [8])):
+            view = self.run_filters(complete, view_mode=VIEW_FILTERED, venue_query="없는경기장", include_no_place=include)
+            self.assertEqual(self.ids(view), expected, include)
 
-    def test_date_and_venue_filters_do_not_apply_in_all_mode(self):
-        view = self.run_filters(selected_dates={"1999-01-01"}, selected_venues=["없는경기장"])
+    def test_venue_search_works_in_all_mode_and_drops_placeless_rows(self):
+        self.assertEqual(self.ids(self.run_filters(venue_query="종합")), [1, 3, 4, 5, 6, 7, 9])  # 장소가 없는 8번은 빠진다
+        self.assertEqual(self.ids(self.run_filters(venue_query="없는경기장")), [])
+        # 전체보기에서는 "장소 미완성 포함"이 없으니 켜져 있어도 장소 없는 글은 남지 않는다
+        self.assertNotIn(8, self.ids(self.run_filters(venue_query="종합", include_no_place=True)))
+
+    def test_blank_venue_search_filters_nothing(self):
+        for query in ("", "   ", " , ,"):
+            self.assertEqual(len(self.run_filters(venue_query=query)), 8, repr(query))
+
+    def test_venue_search_combines_with_the_other_filters(self):
+        self.assertEqual(self.ids(self.run_filters(venue_query="고양", selected_intents=["양도"])), [3])
+        self.assertEqual(self.ids(self.run_filters(venue_query="고양", selected_bands=["낮"])), [5])
+
+    def test_date_filter_does_not_apply_in_all_mode(self):
+        view = self.run_filters(selected_dates={"1999-01-01"})
         self.assertEqual(len(view), 8)
 
 
@@ -352,7 +367,7 @@ class WeekdayTest(unittest.TestCase):
         args = dict(
             view_mode=VIEW_ALL, selected_sidos=[], selected_subs=[], selected_intents=[], exclude_closed=False,
             selected_bands=[], include_no_time=False, selected_weekdays=[], include_no_date=False,
-            selected_dates=None, selected_venues=None,
+            venue_query="", include_no_place=False, selected_dates=None,
         )
         args.update(overrides)
         return filters.apply_filters(self.df, df_complete, **args)
@@ -420,6 +435,55 @@ class WeekdayTest(unittest.TestCase):
         self.df.at[2, "similars"] = inside
         self.assertEqual(self.ids(self.run_filters(selected_weekdays=["토"])), [3, 5])
         self.assertEqual(self.ids(self.run_filters(selected_weekdays=["일"])), [4])
+
+
+class VenueSearchTest(unittest.TestCase):
+    NAMES = ["백운공원축구장", "하남종합운동장 주경기장", "하남종합운동장보조경기장", None, "기흥레스피아 축구장(A구장)"]
+
+    def setUp(self):
+        self.df = frame(*[post(url_id=i, std_name=n) for i, n in enumerate(self.NAMES)])
+
+    def hits(self, query):
+        return self.df[filters.venue_mask(self.df, query)]["url_id"].tolist()
+
+    def test_terms_split_on_commas_then_spaces_and_ignore_case(self):
+        self.assertEqual(filters.venue_terms("백운공원, 하남 주경기장"), [["백운공원"], ["하남", "주경기장"]])
+        self.assertEqual(filters.venue_terms("  A구장  "), [["a구장"]])
+
+    def test_blank_queries_have_no_terms(self):
+        for query in ("", "   ", ",", " , ,  ", None):
+            self.assertEqual(filters.venue_terms(query), [], repr(query))
+
+    def test_a_part_of_the_name_is_enough(self):
+        self.assertEqual(self.hits("백운"), [0])
+        self.assertEqual(self.hits("하남"), [1, 2])
+        self.assertEqual(self.hits("종합운동장"), [1, 2])
+
+    def test_words_in_one_chunk_must_all_be_in_the_name_in_any_order(self):
+        self.assertEqual(self.hits("하남 주경기장"), [1])
+        self.assertEqual(self.hits("주경기장 하남"), [1])
+        self.assertEqual(self.hits("백운 주경기장"), [])  # 한 이름에 둘 다 있어야 한다
+
+    def test_a_comma_looks_for_several_venues_at_once(self):
+        self.assertEqual(self.hits("백운, 주경기장"), [0, 1])
+        self.assertEqual(self.hits("백운,"), [0])  # 끝의 빈 덩어리는 무시한다
+
+    def test_case_is_ignored(self):
+        self.assertEqual(self.hits("a구장"), [4])
+        self.assertEqual(self.hits("A구장"), [4])
+
+    def test_the_query_is_plain_text_not_a_pattern(self):
+        self.assertEqual(self.hits("(a구장)"), [4])
+        self.assertEqual(self.hits(".*"), [])
+        self.assertEqual(self.hits("["), [])
+
+    def test_empty_query_matches_every_post_including_those_without_a_venue(self):
+        self.assertEqual(self.hits(""), [0, 1, 2, 3, 4])
+
+    def test_a_post_without_a_venue_never_matches_a_real_query(self):
+        self.assertNotIn(3, self.hits("하남"))
+        self.assertNotIn(3, self.hits("nan"))
+        self.assertNotIn(3, self.hits("none"))
 
 
 class KpiTest(unittest.TestCase):

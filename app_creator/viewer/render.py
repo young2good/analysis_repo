@@ -165,12 +165,13 @@ def build_match_list(df: pd.DataFrame, ordered_intents: list, today: date) -> st
 
 # ── 활성 필터 칩 · KPI ──────────────────────────
 def build_filter_chips(chips: list) -> str:
-    """chips는 (아이콘, 글자, 강조 여부) 목록. 비어 있으면 빈 문자열."""
+    """chips는 (아이콘, 글자, 강조 여부) 목록. 비어 있으면 빈 문자열.
+    글자는 HTML로 이스케이프한다: 장소 검색어처럼 사용자가 친 글이 들어오기 때문이다."""
     if not chips:
         return ""
     chip_html = "".join(
         f'<span class="filter-chip{" accent" if acc else ""}">'
-        f'<span class="fc-ic">{ic}</span>{txt}</span>'
+        f'<span class="fc-ic">{ic}</span>{_html(txt)}</span>'
         for ic, txt, acc in chips
     )
     return f'<div class="filter-chips">{chip_html}</div>'

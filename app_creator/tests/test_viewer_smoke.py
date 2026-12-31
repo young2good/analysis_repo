@@ -24,7 +24,7 @@ except ImportError:  # pragma: no cover
     AppTest = None
 
 import parsing  # noqa: E402
-from viewer import data, filters  # noqa: E402
+from viewer import data, filters, styles  # noqa: E402
 
 
 @unittest.skipIf(AppTest is None, "streamlit이 설치된 환경에서만 실행한다")
@@ -162,6 +162,77 @@ class ViewerSmokeTest(unittest.TestCase):
     def day_labels(self, at):
         """화면에 그려진 날짜 헤더 글자("12월 12일 토요일")."""
         return [m.strip() for m in re.findall(r'class="day-header">([^<]+)', "\n".join(self.texts(at.markdown)))]
+
+    @staticmethod
+    def venue_box(at):
+        return next(t for t in at.text_input if t.label == "장소 검색")
+
+    def venues_on_cards(self, at):
+        return re.findall(r'class="mc-venue">([^<]*)<', "\n".join(self.texts(at.markdown)))
+
+    def test_filters_are_all_in_the_sidebar_and_no_popover_is_left(self):
+        at = self.run_app(self.tmp / "missing.json")
+        self.assertEqual(len(at.exception), 0)
+        self.assertEqual(at.get("popover"), [])  # 접어 두는 "세부 필터" 팝오버가 없다
+        in_sidebar = {b.label for b in at.sidebar.get("button_group")}
+        for label in ("시도 선택", "글 구분", "요일", "시간대", "미완성 포함"):
+            self.assertIn(label, in_sidebar)
+        self.assertEqual([t.label for t in at.sidebar.text_input], ["장소 검색"])
+        self.assertTrue(any(c.label == "마감된 글 제외" for c in at.sidebar.checkbox))
+        # 메인 영역에는 필터 위젯이 없다(수집 시작일과 새로고침 버튼뿐)
+        self.assertEqual([b.label for b in at.main.get("button_group")], [])
+        self.assertNotIn("세부 필터", "\n".join(self.texts(at.markdown) + self.texts(at.caption)))
+
+    def test_the_weekday_chips_key_matches_the_css_that_keeps_them_on_one_line(self):
+        at = self.run_app(self.tmp / "missing.json")
+        key = self.pills(at, "요일").key
+        self.assertEqual(key, "weekday_pills")
+        self.assertIn(f".st-key-{key}", styles.APP_CSS)  # 키를 바꾸면 CSS도 함께 바꿔야 7칸이 한 줄에 들어간다
+
+    def test_venue_search_box_explains_itself_with_visible_text(self):
+        at = self.run_app(self.tmp / "missing.json")
+        box = self.venue_box(at)
+        self.assertFalse(box.help)  # hover 도움말을 쓰지 않는다
+        self.assertTrue(box.placeholder)
+        self.assertTrue(any("쉼표" in t for t in self.texts(at.sidebar.caption)))
+        self.assertEqual(box.value, "")
+
+    def test_venue_search_narrows_the_cards_to_matching_venues(self):
+        missing = self.tmp / "missing.json"
+        everything = self.run_app(missing)
+        venues = self.venues_on_cards(everything)
+        self.assertGreater(len(set(venues)), 1)  # 샘플에 장소가 여러 곳이라야 아래 비교가 의미 있다
+        term = venues[0]
+
+        at = self.run_app(missing, interact=lambda a: self.venue_box(a).set_value(term))
+        self.assertEqual(len(at.exception), 0)
+        shown = self.venues_on_cards(at)
+        self.assertTrue(shown)
+        self.assertTrue(all(term in v for v in shown))
+        self.assertLess(len(shown), len(venues))
+        self.assertIn(f'<span class="fc-ic">🥅</span>장소 {term}</span>', "\n".join(self.texts(at.markdown)))  # 활성 필터 칩
+
+    def test_venue_search_with_a_comma_finds_several_venues(self):
+        missing = self.tmp / "missing.json"
+        venues = sorted(set(self.venues_on_cards(self.run_app(missing))))
+        self.assertGreater(len(venues), 1)
+        a, b = venues[0], venues[-1]
+        at = self.run_app(missing, interact=lambda x: self.venue_box(x).set_value(f"{a}, {b}"))
+        self.assertEqual(set(self.venues_on_cards(at)), {a, b})
+
+    def test_venue_search_that_matches_nothing_shows_an_empty_list_without_errors(self):
+        at = self.run_app(self.tmp / "missing.json", interact=lambda a: self.venue_box(a).set_value("없는경기장zzz"))
+        self.assertEqual(len(at.exception), 0)
+        self.assertEqual(self.venues_on_cards(at), [])
+        self.assertTrue(any("0개 표시 중" in t for t in self.texts(at.caption)))
+
+    def test_what_is_typed_in_the_venue_search_never_becomes_html(self):
+        typed = '<b onclick="x()">백운</b>'
+        at = self.run_app(self.tmp / "missing.json", interact=lambda a: self.venue_box(a).set_value(typed))
+        self.assertEqual(len(at.exception), 0)
+        html = "\n".join(self.texts(at.markdown))
+        self.assertNotIn("<b onclick", html)
+        self.assertIn("&lt;b onclick=", html)
 
     def test_weekday_chips_keep_only_the_chosen_weekdays(self):
         missing = self.tmp / "missing.json"

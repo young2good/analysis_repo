@@ -107,12 +107,12 @@ has_reposts = bool(filters.folded_mask(df).any())
 
 # ── 필터 상태 초기화 ────────────────────────────
 selected_dates = None
-selected_venues = None
 df_complete = None
 date_filter_label = None
 include_no_date = include_no_time = include_no_place = False
 
-# ── 사이드바: 핵심 필터 (보기 방식 · 지역) ───────
+# ── 사이드바 ①: 보기 방식 · 지역 ────────────────
+# 필터는 모두 왼쪽 사이드바에 펼쳐 둔다(팝오버로 접어 두지 않는다). 아래 ②가 이어서 그린다.
 with st.sidebar:
     st.markdown('<div class="side-label">🔍 보기 방식</div>', unsafe_allow_html=True)
     view_mode = st.segmented_control(
@@ -159,8 +159,10 @@ with st.sidebar:
 # 재게시·비슷한 글 접기: 카드 대표행만 남기고 접히는 글 제거 (이후 필터·KPI는 대표행 기준, 글 구분 필터만 접힌 글도 봄)
 df = filters.fold_reposts(df, dedup_on)
 
-# ── 세부 필터: 팝오버 (글 구분 · 미완성 포함 · 날짜 · 장소) ──
-with st.popover("세부 필터", icon="⚙️"):
+# ── 사이드바 ②: 글 구분 · 마감 · 요일 · 시간대 · 장소 검색 · 미완성 포함 · 경기 날짜 ──
+# 재게시 접기를 거친 df가 있어야 df_complete와 날짜 달력을 만들 수 있어서 ①과 따로 연다.
+with st.sidebar:
+    st.divider()
     st.markdown('<div class="side-label">🏷️ 글 구분</div>', unsafe_allow_html=True)
     selected_intents = st.pills(
         "글 구분",
@@ -172,11 +174,13 @@ with st.popover("세부 필터", icon="⚙️"):
     exclude_closed = st.checkbox("마감된 글 제외", value=False)
 
     st.markdown('<div class="side-label">📆 요일</div>', unsafe_allow_html=True)
+    # key는 style.css가 이 칩 줄만 골라 좌우 여백을 줄이는 데 쓴다(7개가 사이드바 한 줄에 들어가게).
     selected_weekdays = st.pills(
         "요일",
         options=filters.WEEKDAY_OPTIONS,
         selection_mode="multi",
         default=[],
+        key="weekday_pills",
         label_visibility="collapsed",
         help="경기 날짜의 요일 기준입니다. 아무것도 고르지 않으면 전체이고, 고르면 경기 날짜를 모르는 글은 빠집니다.",
     ) or []
@@ -191,6 +195,14 @@ with st.popover("세부 필터", icon="⚙️"):
         help="경기 시작 시각 기준입니다(오전 ~11:59, 낮 ~17:59, 저녁 18시부터). "
              "아무것도 고르지 않으면 전체이고, 고르면 시간을 모르는 글은 빠집니다.",
     ) or []
+
+    # 장소는 칩을 누르는 대신 이름의 일부를 쳐서 찾는다(장소가 100곳이 넘어 칩으로는 펼칠 수 없다).
+    # 쓰는 법은 마우스를 올려야 뜨는 도움말이 아니라 화면에 늘 보이는 글자로 적는다.
+    st.markdown('<div class="side-label">🥅 장소</div>', unsafe_allow_html=True)
+    venue_query = st.text_input(
+        "장소 검색", placeholder="예: 백운공원, 하남 주경기장", label_visibility="collapsed",
+    )
+    st.caption("장소 이름의 일부를 입력하세요. 쉼표(,)로 여러 곳을 함께 찾습니다.")
 
     if view_mode == VIEW_FILTERED:
         st.divider()
@@ -239,17 +251,6 @@ with st.popover("세부 필터", icon="⚙️"):
             if df_complete.empty:
                 st.warning("조건에 맞는 게시글이 없습니다.")
 
-        st.divider()
-        st.markdown('<div class="side-label">🥅 장소</div>', unsafe_allow_html=True)
-        venues = sorted(df_complete["std_name"].dropna().unique().tolist())
-        if venues:
-            selected_venues = st.pills(
-                "장소 선택", options=venues, selection_mode="multi",
-                default=venues, label_visibility="collapsed",
-            )
-        else:
-            selected_venues = []
-
 # ── 활성 필터 칩 ────────────────────────────────
 chips: list[tuple[str, str, bool]] = []
 region_label = filters.region_summary(selected_sidos, selected_subs)
@@ -279,10 +280,8 @@ _incomplete_on = [
 ]
 if _incomplete_on:
     chips.append(("🧩", f"{'·'.join(_incomplete_on)} 미완성 포함", False))
-if selected_venues and df_complete is not None:
-    _venue_total = df_complete["std_name"].dropna().nunique()
-    if 0 < len(selected_venues) < _venue_total:
-        chips.append(("🥅", f"장소 {len(selected_venues)}곳", False))
+if filters.venue_terms(venue_query):
+    chips.append(("🥅", f"장소 {' '.join(venue_query.split())}", False))
 
 if chips:
     st.markdown(render.build_filter_chips(chips), unsafe_allow_html=True)
@@ -294,7 +293,8 @@ view = filters.apply_filters(
     selected_intents=selected_intents, exclude_closed=exclude_closed,
     selected_bands=selected_bands, include_no_time=include_no_time,
     selected_weekdays=selected_weekdays, include_no_date=include_no_date,
-    selected_dates=selected_dates, selected_venues=selected_venues,
+    venue_query=venue_query, include_no_place=include_no_place,
+    selected_dates=selected_dates,
 )
 
 # ── KPI 요약 ────────────────────────────────────

@@ -348,6 +348,19 @@ class ChipsAndKpiTest(unittest.TestCase):
         self.assertIn("고양시 +1", html)
         self.assertIn("19시 이후", html)
 
+    def test_chip_text_is_escaped_because_users_type_the_venue_search(self):
+        html = render.build_filter_chips([("🥅", '장소 <b onclick="x()">백운</b> & "a"', False)])
+        self.assertNotIn("<b", html)
+        self.assertIn("&lt;b onclick=", html)
+        self.assertIn("&amp;", html)
+        self.assertEqual(html.count("<span"), 2)  # 칩 안에 새로 생긴 태그가 없다
+
+    def test_chip_text_stays_on_one_line_and_the_html_is_markdown_safe(self):
+        html = render.build_filter_chips([("🥅", "장소 백운\n\n   공원", False)])
+        self.assertEqual(markdown_safe_problems(html), [])
+        self.assertNotIn("\n", html)
+        self.assertIn("장소 백운 공원", html)  # 줄바꿈·연속 공백은 공백 하나로
+
     def test_kpi_row_shows_the_three_numbers(self):
         html = render.build_kpi_row(12, 9, 4)
         self.assertEqual(html.count("kpi-card"), 3)
