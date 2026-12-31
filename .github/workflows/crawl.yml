@@ -48,6 +48,15 @@ jobs:
       - name: Install requests
         run: pip install "$(grep -E '^requests==' requirements.txt)"
 
+      # 진단: 카페에 연결이 되는지(연결 시간 초과인지, 접속은 되는데 거부인지)를 표로 남긴다.
+      # 진단이 고장 나도 크롤링은 계속하도록 continue-on-error.
+      - name: Probe the cafes
+        continue-on-error: true
+        working-directory: app_creator
+        env:
+          PYTHONPATH: .
+        run: python ../.github/scripts/probe_hosts.py
+
       - name: Crawl
         working-directory: app_creator
         env:
@@ -56,7 +65,8 @@ jobs:
         run: |
           # 입력은 숫자만 받는다(셸에 그대로 끼워 넣지 않는다)
           [[ "$DAYS" =~ ^[0-9]+$ && "$MAX_PAGES" =~ ^[0-9]+$ ]] || { echo "days와 max_pages는 숫자여야 합니다"; exit 1; }
-          python crawl_posts.py --days "$DAYS" --max-pages "$MAX_PAGES" | tee "$RUNNER_TEMP/crawl.log"
+          # --keep-going: 한 카페가 막혀도 다른 카페 결과와 실패 원인을 남긴다(아래 점검 단계가 실패로 판정)
+          python crawl_posts.py --days "$DAYS" --max-pages "$MAX_PAGES" --keep-going | tee "$RUNNER_TEMP/crawl.log"
 
       # 다음 카페는 막혀도 오류 없이 0건으로 끝나므로, 출처별 글 수를 직접 세어 0건이면 여기서 실패시킨다.
       - name: Check the result

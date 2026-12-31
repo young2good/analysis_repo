@@ -13,6 +13,7 @@ from collections import Counter
 
 EXPECTED_SOURCES = ("daum_cafe", "naver_cafe")
 PARSE_FAIL_MARK = "목록 파싱 실패"
+SOURCE_FAIL_MARK = "수집 실패"   # crawl_posts.py --keep-going가 출처 하나가 실패했을 때 남기는 줄
 
 
 def summarize(posts, log_text="", expected=EXPECTED_SOURCES):
@@ -24,6 +25,7 @@ def summarize(posts, log_text="", expected=EXPECTED_SOURCES):
         "by_source": dict(by_source),
         "boards_with_posts": len(boards),
         "parse_failures": log_text.count(PARSE_FAIL_MARK),
+        "source_failures": [line.strip() for line in log_text.splitlines() if SOURCE_FAIL_MARK in line],
         "problems": [f"{source}: 수집된 글이 0건" for source in expected if by_source.get(source, 0) == 0],
     }
 
@@ -39,8 +41,10 @@ def render(result) -> str:
         f"- 목록 파싱 실패 표시: {result['parse_failures']}건",
     ]
     if result["problems"]:
-        lines += ["", "**실패**: " + ", ".join(result["problems"]),
-                  "카페가 이 실행 환경의 접근을 막았을 수 있습니다."]
+        lines += ["", "**실패**: " + ", ".join(result["problems"])]
+        if result["source_failures"]:
+            lines += ["", "크롤러가 남긴 실패 원인:"] + [f"- `{line}`" for line in result["source_failures"]]
+        lines += ["", "카페가 이 실행 환경의 접근을 막았을 수 있습니다."]
     else:
         lines += ["", "모든 출처에서 글을 받았습니다."]
     return "\n".join(lines) + "\n"
