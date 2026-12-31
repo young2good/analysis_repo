@@ -4,6 +4,7 @@
 상단 "게시글 새로고침" 버튼으로 위 파이프라인을 화면에서 직접 실행할 수 있다(로컬 실행일 때만).
 배포(Streamlit Community Cloud)에서는 버튼이 서버 파일을 방문자 모두에게 덮어쓰게 되므로 숨기고,
 로컬에서 만들어 커밋한 posts_temp.json을 보여 준다. 보일지는 viewer/updater.py의 refresh_enabled가 정한다.
+보이는 곳에서도 새로고침은 서버 전체에서 한 번에 한 명, 끝난 뒤 10분은 비활성(카운트다운)이다.
 
 이 파일은 위젯을 그리고 흐름을 잇는다. 데이터 읽기·필터·HTML 생성은 viewer/ 패키지에 있다.
 """
@@ -42,37 +43,73 @@ with col_hero:
         """,
         unsafe_allow_html=True,
     )
-update_clicked = False
+
+# 새로고침은 서버 전체에서 한 번에 한 명, 끝난 뒤 10분은 아무도 못 누른다(updater.GATE). 누른 사람의 요청은 버튼의
+# on_click이 표시만 해 두고, 이번 실행의 맨 앞에서 문지기를 통과해야 크롤링이 돈다. 그래야 이번 실행에서 버튼을 그릴 때
+# 이미 "진행 중"이라 비활성으로 그려진다.
+def _request_refresh():
+    st.session_state["refresh_requested"] = True
+
+
+@st.fragment(run_every=1)
+def _cooldown_note():
+    """버튼 밑 안내와 카운트다운. 1초마다 이 조각만 다시 그리고, 풀리면 화면 전체를 다시 그려 버튼을 켠다."""
+    state, seconds = updater.GATE.status()
+    if state == updater.READY:
+        st.rerun()
+    st.caption(updater.countdown_text(state, seconds))
+
+
+updater.GATE.cooldown = updater.cooldown_seconds(updater.read_setting(updater.COOLDOWN_SETTING))
+requested = st.session_state.pop("refresh_requested", False)
+claimed = requested and updater.GATE.try_start()
+
+cooldown_slot = None
 if col_panel is not None:
     with col_panel:
         with st.container(border=True):
             crawl_from = st.date_input("수집 시작일", value=today.replace(day=1), max_value=today)
             st.caption(render.crawl_range_note(crawl_from, today))
-            update_clicked = st.button("🔄 게시글 새로고침", width="stretch")
+            st.button("🔄 게시글 새로고침", width="stretch", on_click=_request_refresh,
+                      disabled=updater.GATE.status()[0] != updater.READY)
+            cooldown_slot = st.empty()
 
 # 마지막 업데이트와 보는 기간. 새로고침이 끝나 데이터를 읽은 뒤에 채우려고 자리만 잡아 둔다.
 mtime_slot = st.empty()
 
 crawl_to = today
 
-if update_clicked:
-    # 게시판당 최대 페이지 수(테스트값 ↔ 운영값)는 viewer/updater.py의 crawl_pages()에서 정한다.
-    crawl_pages = updater.crawl_pages(today, crawl_from)
-    with st.status("게시글 새로고침 중...", expanded=True) as status:
-        try:
-            st.write(f"1/2 크롤링 중... (작성일 {crawl_from} ~ {crawl_to})")
-            st.code(updater.run_script(
-                "crawl_posts.py",
-                "--date-from", crawl_from.isoformat(),
-                "--date-to", crawl_to.isoformat(),
-                "--max-pages", str(crawl_pages),
-            ))
-            st.write("2/2 파싱 중... (parse_posts.py)")
-            st.code(updater.run_script("parse_posts.py"))
-            status.update(label="새로고침 완료 — 아래 목록은 최신 게시글입니다", state="complete", expanded=False)
-        except Exception as e:
-            status.update(label="새로고침 실패 — 기존 데이터로 표시합니다", state="error")
-            st.error(f"{e}")
+if requested and not claimed:
+    st.info("다른 곳에서 이미 새로고침 중이거나 방금 마쳐서 이번 요청은 실행하지 않았어요. 카운트다운이 끝나면 다시 누를 수 있어요.")
+
+if claimed:
+    try:
+        # 게시판당 최대 페이지 수(테스트값 ↔ 운영값)는 viewer/updater.py의 crawl_pages()에서 정한다.
+        crawl_pages = updater.crawl_pages(today, crawl_from)
+        with st.status("게시글 새로고침 중...", expanded=True) as status:
+            try:
+                st.write(f"1/2 크롤링 중... (작성일 {crawl_from} ~ {crawl_to})")
+                st.code(updater.run_script(
+                    "crawl_posts.py",
+                    "--date-from", crawl_from.isoformat(),
+                    "--date-to", crawl_to.isoformat(),
+                    "--max-pages", str(crawl_pages),
+                ))
+                st.write("2/2 파싱 중... (parse_posts.py)")
+                st.code(updater.run_script("parse_posts.py"))
+                status.update(label="새로고침 완료 — 아래 목록은 최신 게시글입니다", state="complete", expanded=False)
+            except Exception as e:
+                status.update(label="새로고침 실패 — 기존 데이터로 표시합니다", state="error")
+                st.error(f"{e}")
+    finally:
+        updater.GATE.finish()  # 성공이든 실패든 끝난 순간부터 10분을 센다. 화면이 중간에 끊겨도 반드시 푼다.
+
+# 카운트다운은 크롤링이 끝난 뒤에 그린다. 크롤링 중에 1초마다 도는 조각이 있으면 실행과 겹칠 수 있다.
+# 방금 크롤링한 접속은 버튼이 "진행 중"으로 비활성이 되어 있으니, 쿨다운이 0초라 이미 풀렸어도 조각을 그려
+# 풀린 것을 보고 화면을 다시 그리게(버튼 켜기) 한다.
+if cooldown_slot is not None and (claimed or updater.GATE.status()[0] != updater.READY):
+    with cooldown_slot.container():
+        _cooldown_note()
 
 data_path = data.resolve_data_path()
 posts = data.load_posts(data_path)
