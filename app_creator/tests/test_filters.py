@@ -263,7 +263,8 @@ class ApplyFiltersTest(unittest.TestCase):
     def run_filters(self, df_complete=None, **overrides):
         args = dict(
             view_mode=VIEW_ALL, selected_sidos=["경기도"], selected_subs=[], selected_intents=[], exclude_closed=False,
-            selected_bands=[], include_no_time=False, selected_dates=None, selected_venues=None,
+            selected_bands=[], include_no_time=False, selected_weekdays=[], include_no_date=False,
+            selected_dates=None, selected_venues=None,
         )
         args.update(overrides)
         return filters.apply_filters(self.df, df_complete, **args)
@@ -326,6 +327,99 @@ class ApplyFiltersTest(unittest.TestCase):
     def test_date_and_venue_filters_do_not_apply_in_all_mode(self):
         view = self.run_filters(selected_dates={"1999-01-01"}, selected_venues=["없는경기장"])
         self.assertEqual(len(view), 8)
+
+
+def dated(url_id, day, **kw):
+    """2026-12-<day>에 열리는 글. 2026-12-26이 토요일이니 21=월 22=화 23=수 24=목 25=금 26=토 27=일."""
+    return post(url_id=url_id, match_date=f"2026-12-{day:02d}", match_dt=date(2026, 12, day), **kw)
+
+
+class WeekdayTest(unittest.TestCase):
+    def setUp(self):
+        self.df = frame(
+            dated(1, 21),   # 0 월
+            dated(2, 25),   # 1 금
+            dated(3, 26),   # 2 토
+            dated(4, 27),   # 3 일 (주의 마지막 요일, weekday()==6)
+            dated(5, 26, intent="양도"),   # 4 토
+            post(url_id=6, match_date="", match_dt=None),   # 5 날짜 없음
+        )
+
+    def ids(self, view):
+        return view["url_id"].tolist()
+
+    def run_filters(self, df_complete=None, **overrides):
+        args = dict(
+            view_mode=VIEW_ALL, selected_sidos=[], selected_subs=[], selected_intents=[], exclude_closed=False,
+            selected_bands=[], include_no_time=False, selected_weekdays=[], include_no_date=False,
+            selected_dates=None, selected_venues=None,
+        )
+        args.update(overrides)
+        return filters.apply_filters(self.df, df_complete, **args)
+
+    def test_options_run_monday_to_sunday_like_date_weekday(self):
+        self.assertEqual(filters.WEEKDAY_OPTIONS, ["월", "화", "수", "목", "금", "토", "일"])
+        for i, name in enumerate(filters.WEEKDAY_OPTIONS):
+            self.assertEqual(filters.WEEKDAY_OPTIONS[date(2026, 12, 21 + i).weekday()], name)
+
+    def test_weekday_names_come_from_the_match_date_and_are_blank_when_unknown(self):
+        self.assertEqual(filters.weekday_names(self.df).tolist(), ["월", "금", "토", "일", "토", ""])
+
+    def test_a_date_in_another_year_still_gets_its_own_weekday(self):
+        df = frame(post(match_date="2027-01-01", match_dt=date(2027, 1, 1)))  # 2027-01-01은 금요일
+        self.assertEqual(filters.weekday_names(df).tolist(), ["금"])
+
+    def test_mask_picks_only_the_chosen_weekdays(self):
+        self.assertEqual(self.df[filters.weekday_mask(self.df, ["토"])]["url_id"].tolist(), [3, 5])
+        self.assertEqual(self.df[filters.weekday_mask(self.df, ["일"])]["url_id"].tolist(), [4])
+        self.assertEqual(self.df[filters.weekday_mask(self.df, ["월"])]["url_id"].tolist(), [1])
+
+    def test_mask_never_matches_a_post_without_a_date(self):
+        self.assertFalse(filters.weekday_mask(self.df, filters.WEEKDAY_OPTIONS).iloc[5])
+        self.assertFalse(filters.weekday_mask(self.df, [""]).any())
+
+    def test_mask_on_an_empty_frame_is_empty(self):
+        empty = self.df.iloc[0:0]
+        self.assertEqual(len(filters.weekday_mask(empty, ["토"])), 0)
+
+    def test_nothing_selected_keeps_every_post_even_without_a_date(self):
+        self.assertEqual(self.ids(self.run_filters()), [1, 2, 3, 4, 5, 6])
+
+    def test_several_weekdays_are_combined(self):
+        self.assertEqual(self.ids(self.run_filters(selected_weekdays=["토", "일"])), [3, 4, 5])
+
+    def test_all_seven_weekdays_drop_only_the_posts_without_a_date(self):
+        self.assertEqual(self.ids(self.run_filters(selected_weekdays=filters.WEEKDAY_OPTIONS)), [1, 2, 3, 4, 5])
+
+    def test_all_mode_never_keeps_a_post_without_a_date_even_if_the_flag_is_on(self):
+        view = self.run_filters(selected_weekdays=["토"], include_no_date=True)
+        self.assertNotIn(6, self.ids(view))
+
+    def test_filtered_mode_keeps_undated_posts_only_when_they_were_let_in(self):
+        for include, expected in ((False, False), (True, True)):
+            complete = filters.complete_rows(self.df, include, False, False)
+            view = self.run_filters(complete, view_mode=VIEW_FILTERED, selected_weekdays=["토"], include_no_date=include)
+            self.assertEqual(6 in self.ids(view), expected, include)
+            self.assertEqual([i for i in self.ids(view) if i != 6], [3, 5])  # 날짜 있는 글은 토요일만
+
+    def test_it_combines_with_the_other_filters(self):
+        self.assertEqual(self.ids(self.run_filters(selected_weekdays=["토"], selected_intents=["양도"])), [5])
+        self.assertEqual(self.ids(self.run_filters(selected_weekdays=["토"], selected_bands=["낮"])), [])
+        self.assertEqual(self.ids(self.run_filters(selected_weekdays=["토"], selected_bands=["저녁"])), [3, 5])
+
+    def test_filtered_mode_applies_the_weekday_before_the_date_range(self):
+        complete = filters.complete_rows(self.df, False, False, False)
+        view = self.run_filters(
+            complete, view_mode=VIEW_FILTERED, selected_weekdays=["토", "일"], selected_dates={"2026-12-26"},
+        )
+        self.assertEqual(self.ids(view), [3, 5])  # 일요일(12/27)은 날짜 범위 밖이라 빠진다
+
+    def test_a_card_is_judged_by_its_own_date_not_by_what_is_folded_inside(self):
+        """접힌 글은 대표 글과 같은 슬롯(같은 경기일)이라 요일도 같다. 대표 글만 보면 된다."""
+        inside = [{"created": "2026-12-14", "url": "u", "source": "daum_cafe", "title": "t", "intent": "양도"}]
+        self.df.at[2, "similars"] = inside
+        self.assertEqual(self.ids(self.run_filters(selected_weekdays=["토"])), [3, 5])
+        self.assertEqual(self.ids(self.run_filters(selected_weekdays=["일"])), [4])
 
 
 class KpiTest(unittest.TestCase):

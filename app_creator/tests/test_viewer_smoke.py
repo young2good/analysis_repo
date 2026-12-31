@@ -7,6 +7,7 @@ app_creator 폴더에서 실행한다:
     python -m unittest discover -s tests -v
 """
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -102,6 +103,29 @@ class ViewerSmokeTest(unittest.TestCase):
 
     def count_cards(self, at):
         return "\n".join(self.texts(at.markdown)).count('class="match-card')
+
+    def day_labels(self, at):
+        """화면에 그려진 날짜 헤더 글자("12월 12일 토요일")."""
+        return [m.strip() for m in re.findall(r'class="day-header">([^<]+)', "\n".join(self.texts(at.markdown)))]
+
+    def test_weekday_chips_keep_only_the_chosen_weekdays(self):
+        missing = self.tmp / "missing.json"
+        everything = self.run_app(missing)
+        self.assertEqual(self.pills(everything, "요일").value, [])
+        self.assertEqual(self.pills(everything, "요일").options, filters.WEEKDAY_OPTIONS)
+        weekdays_shown = {label.split()[-1] for label in self.day_labels(everything)}
+        self.assertGreater(len(weekdays_shown), 1)  # 샘플에 요일이 여러 가지라야 아래 비교가 의미 있다
+        chip = '<span class="fc-ic">📆</span>'  # 활성 필터 칩 (위젯 이름표의 📆와 구별한다)
+        self.assertNotIn(chip, "\n".join(self.texts(everything.markdown)))  # 안 골랐으면 칩이 없다
+
+        picked = next(w for w in ("토요일", "일요일") if w in weekdays_shown)
+        at = self.run_app(missing, interact=lambda a: self.pills(a, "요일").set_value([picked[0]]))
+        self.assertEqual(len(at.exception), 0)
+        labels = self.day_labels(at)
+        self.assertTrue(labels)
+        self.assertEqual({label.split()[-1] for label in labels}, {picked})  # 고른 요일의 헤더만 남는다
+        self.assertLess(self.count_cards(at), self.count_cards(everything))
+        self.assertIn(f"{chip}{picked[0]}</span>", "\n".join(self.texts(at.markdown)))  # 활성 필터 칩
 
     def test_old_format_file_is_explained_not_crashed(self):
         old = self.tmp / "old.json"

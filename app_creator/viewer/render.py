@@ -4,10 +4,10 @@ from html import escape
 
 import pandas as pd
 
+from .filters import WEEKDAY_OPTIONS
+
 # 카테고리(글 구분) 태그에 순서대로 배정하는 고정 색상 슬롯 (최대 8개, 이후는 마지막 슬롯 재사용)
 CATEGORICAL_SLOTS = 8
-
-WEEKDAY_KO = ["월", "화", "수", "목", "금", "토", "일"]
 
 
 def intent_badge_class(intent: str, ordered_intents: list) -> str:
@@ -19,7 +19,7 @@ def intent_badge_class(intent: str, ordered_intents: list) -> str:
 def day_header_label(dt: date | None, today: date) -> str:
     if dt is None:
         return "📌 날짜 미정"
-    label = f"{dt.month}월 {dt.day}일 {WEEKDAY_KO[dt.weekday()]}요일"
+    label = f"{dt.month}월 {dt.day}일 {WEEKDAY_OPTIONS[dt.weekday()]}요일"
     if dt == today:
         label += ' <span class="day-chip">오늘</span>'
     elif dt == today + timedelta(days=1):

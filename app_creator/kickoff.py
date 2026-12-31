@@ -168,6 +168,16 @@ with st.popover("세부 필터", icon="⚙️"):
     )
     exclude_closed = st.checkbox("마감된 글 제외", value=False)
 
+    st.markdown('<div class="side-label">📆 요일</div>', unsafe_allow_html=True)
+    selected_weekdays = st.pills(
+        "요일",
+        options=filters.WEEKDAY_OPTIONS,
+        selection_mode="multi",
+        default=[],
+        label_visibility="collapsed",
+        help="경기 날짜의 요일 기준입니다. 아무것도 고르지 않으면 전체이고, 고르면 경기 날짜를 모르는 글은 빠집니다.",
+    ) or []
+
     st.markdown('<div class="side-label">🕐 시간대</div>', unsafe_allow_html=True)
     selected_bands = st.pills(
         "시간대",
@@ -252,6 +262,9 @@ if selected_intents and set(selected_intents) != set(all_intents):
     chips.append(("🏷️", _label, False))
 if exclude_closed:
     chips.append(("⛔", "모집중만", False))
+if selected_weekdays and set(selected_weekdays) != set(filters.WEEKDAY_OPTIONS):
+    # 칩을 고른 순서가 아니라 월~일 순서로 보여 준다
+    chips.append(("📆", "·".join(w for w in filters.WEEKDAY_OPTIONS if w in selected_weekdays), False))
 if selected_bands and set(selected_bands) != set(filters.TIME_BAND_OPTIONS):
     chips.append(("🕐", "·".join(selected_bands), False))
 if not dedup_on and has_reposts:
@@ -277,6 +290,7 @@ view = filters.apply_filters(
     view_mode=view_mode, selected_sidos=selected_sidos, selected_subs=selected_subs,
     selected_intents=selected_intents, exclude_closed=exclude_closed,
     selected_bands=selected_bands, include_no_time=include_no_time,
+    selected_weekdays=selected_weekdays, include_no_date=include_no_date,
     selected_dates=selected_dates, selected_venues=selected_venues,
 )
 
