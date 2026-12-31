@@ -9,10 +9,8 @@
 import time
 from datetime import datetime
 
-import requests
-
 from .boards import NAVER_CAFES
-from .common import filter_by_date, paginate, parse_ymd, report_board
+from .common import filter_by_date, get_with_retry, paginate, parse_ymd, report_board
 
 SOURCE = "naver_cafe"
 
@@ -43,7 +41,7 @@ def _make_fetcher(cafe, board):
             "search.perPage": str(PER_PAGE),
             "search.queryType": "lastArticle",
         }
-        resp = requests.get(API_URL, params=params, headers=HEADERS, timeout=TIMEOUT_SEC)
+        resp = get_with_retry(API_URL, params=params, headers=HEADERS, timeout=TIMEOUT_SEC)
         result = resp.json()["message"]["result"]
 
         posts = []

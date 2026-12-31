@@ -10,10 +10,8 @@ import re
 import time
 from datetime import datetime
 
-import requests
-
 from .boards import DAUM_CAFES
-from .common import filter_by_date, paginate, parse_ymd, report_board
+from .common import filter_by_date, get_with_retry, paginate, parse_ymd, report_board
 
 SOURCE = "daum_cafe"
 
@@ -92,7 +90,7 @@ def _make_fetcher(cafe, board):
                 f"{base}&page={page}&prev_page={page - 1}&listnum=20"
                 f"&firstbbsdepth={cursor['first']}&lastbbsdepth={cursor['last']}"
             )
-        raw = requests.get(url, headers=headers, timeout=TIMEOUT_SEC).text
+        raw = get_with_retry(url, headers=headers, timeout=TIMEOUT_SEC).text
         posts = _parse_pushes(raw, cafe, board)
         m_first = re.search(r"firstBbsDepth:\s*'([^']+)'", raw)
         m_last = re.search(r"lastBbsDepth:\s*'([^']+)'", raw)

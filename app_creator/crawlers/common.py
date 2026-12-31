@@ -6,6 +6,50 @@
 """
 import time
 from datetime import datetime
+from urllib.parse import urlparse
+
+import requests
+
+# 요청 하나가 일시적으로 실패했을 때 다시 시도하는 간격(초). 첫 실패 뒤 2초, 또 실패하면 5초 기다려 최대 3번 시도한다.
+# 간헐적 연결 시간 초과(GitHub Actions 첫 실행에서 한 번 겪음)로 게시판 하나가 아니라 카페 전체 수집이 무너지는 것을 막는다.
+RETRY_DELAYS = (2, 5)
+# 접속은 됐지만 서버가 잠깐 못 받는 응답. 403 같은 거부는 다시 시도해도 같으니 여기 넣지 않는다.
+RETRY_STATUSES = frozenset({429, 500, 502, 503, 504})
+# 네트워크가 끊기거나 늦은 경우 (ConnectTimeout·SSLError는 이 둘의 하위 클래스다)
+RETRY_EXCEPTIONS = (
+    requests.exceptions.ConnectionError,
+    requests.exceptions.Timeout,
+    requests.exceptions.ChunkedEncodingError,
+)
+
+
+def get_with_retry(url, **kwargs):
+    """requests.get과 같은 인자로 요청하되, 일시적인 실패면 RETRY_DELAYS만큼 쉬며 다시 시도한다.
+
+    - 예외(연결·시간 초과 등): 모두 실패하면 마지막 예외를 그대로 낸다.
+    - 응답 상태가 RETRY_STATUSES: 모두 실패하면 마지막 응답을 돌려줘 호출한 쪽이 지금처럼 처리하게 한다.
+    - 그 밖의 응답(403 포함)과 예외(잘못된 주소 등)는 재시도하지 않는다.
+    다시 시도할 때마다 한 줄을 남긴다 (원인과 접속 대상만 — 전체 주소는 찍지 않는다).
+    """
+    host = urlparse(url).hostname
+    for attempt in range(len(RETRY_DELAYS) + 1):
+        try:
+            resp = requests.get(url, **kwargs)
+        except RETRY_EXCEPTIONS as exc:
+            reason, error = type(exc).__name__, exc
+        else:
+            status = getattr(resp, "status_code", None)
+            if status not in RETRY_STATUSES:
+                return resp
+            reason, error = f"HTTP {status}", None
+            last_response = resp
+        if attempt == len(RETRY_DELAYS):
+            if error is not None:
+                raise error
+            return last_response
+        wait = RETRY_DELAYS[attempt]
+        print(f"  ↻ {host}: {reason} — {wait}초 뒤 다시 시도 ({attempt + 2}/{len(RETRY_DELAYS) + 1})")
+        time.sleep(wait)
 
 
 def parse_ymd(s):

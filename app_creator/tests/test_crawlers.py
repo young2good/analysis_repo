@@ -11,6 +11,8 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
+import requests
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from crawlers import boards, common, daum_cafe, naver_cafe  # noqa: E402
@@ -182,6 +184,118 @@ class DaumDecodeTest(unittest.TestCase):
         })
 
 
+class GetWithRetryTest(unittest.TestCase):
+    """일시적인 연결 실패는 다시 시도하고, 거부(403)나 잘못된 요청은 그대로 둔다."""
+
+    def setUp(self):
+        self.sleep = mock.patch("crawlers.common.time.sleep").start()
+        self.addCleanup(mock.patch.stopall)
+
+    def run_get(self, outcomes, url="https://cafe.daum.net/_c21_/bbs_list?grpid=SECRET1&fldid=AB", **kwargs):
+        """outcomes: 호출마다 돌려줄 응답 또는 던질 예외. (결과, 호출 횟수, 출력)을 돌려준다."""
+        seq = list(outcomes)
+        calls = []
+
+        def fake_get(u, **kw):
+            calls.append((u, kw))
+            item = seq.pop(0)
+            if isinstance(item, BaseException):
+                raise item
+            return item
+
+        out = io.StringIO()
+        with mock.patch.object(common.requests, "get", fake_get), redirect_stdout(out):
+            try:
+                result = common.get_with_retry(url, **kwargs)
+            except Exception as exc:  # noqa: BLE001
+                result = exc
+        return result, calls, out.getvalue()
+
+    def test_success_first_time_makes_one_call_and_never_sleeps(self):
+        ok = FakeResponse("x")
+        result, calls, out = self.run_get([ok])
+        self.assertIs(result, ok)
+        self.assertEqual(len(calls), 1)
+        self.sleep.assert_not_called()
+        self.assertEqual(out, "")
+
+    def test_recovers_after_two_connect_timeouts_waiting_2_then_5_seconds(self):
+        ok = FakeResponse("x")
+        timeout = requests.exceptions.ConnectTimeout("t")
+        result, calls, out = self.run_get([timeout, timeout, ok])
+        self.assertIs(result, ok)
+        self.assertEqual(len(calls), 3)
+        self.assertEqual([c.args[0] for c in self.sleep.call_args_list], [2, 5])
+        self.assertIn("ConnectTimeout", out)
+        self.assertIn("(2/3)", out)
+        self.assertIn("(3/3)", out)
+
+    def test_gives_up_after_three_attempts_and_raises_the_last_error(self):
+        errors = [requests.exceptions.ConnectTimeout("1"), requests.exceptions.ConnectionError("2"),
+                  requests.exceptions.ConnectTimeout("3")]
+        result, calls, _ = self.run_get(errors)
+        self.assertIs(result, errors[-1])
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(self.sleep.call_count, 2)   # 마지막 실패 뒤에는 쉬지 않는다
+
+    def test_read_timeout_and_broken_body_are_retried_too(self):
+        ok = FakeResponse("x")
+        for exc in (requests.exceptions.ReadTimeout("r"), requests.exceptions.ChunkedEncodingError("c"),
+                    requests.exceptions.SSLError("s")):
+            with self.subTest(exc=type(exc).__name__):
+                result, calls, _ = self.run_get([exc, ok])
+                self.assertIs(result, ok)
+                self.assertEqual(len(calls), 2)
+
+    def test_server_busy_statuses_are_retried_and_the_last_response_is_returned(self):
+        busy = [FakeResponse("b"), FakeResponse("b"), FakeResponse("b")]
+        for r in busy:
+            r.status_code = 503
+        result, calls, out = self.run_get(busy)
+        self.assertIs(result, busy[-1])          # 예외로 바꾸지 않고 호출한 쪽이 처리하게 둔다
+        self.assertEqual(len(calls), 3)
+        self.assertIn("HTTP 503", out)
+
+    def test_busy_then_ok_returns_the_ok_response(self):
+        busy, ok = FakeResponse("b"), FakeResponse("ok")
+        busy.status_code, ok.status_code = 429, 200
+        result, calls, _ = self.run_get([busy, ok])
+        self.assertIs(result, ok)
+        self.assertEqual(len(calls), 2)
+
+    def test_refusal_is_not_retried(self):
+        forbidden = FakeResponse("no")
+        forbidden.status_code = 403
+        result, calls, _ = self.run_get([forbidden])
+        self.assertIs(result, forbidden)
+        self.assertEqual(len(calls), 1)
+        self.sleep.assert_not_called()
+
+    def test_other_errors_are_not_retried(self):
+        bad = requests.exceptions.InvalidURL("bad")
+        result, calls, _ = self.run_get([bad])
+        self.assertIs(result, bad)
+        self.assertEqual(len(calls), 1)
+
+    def test_arguments_are_passed_through_unchanged(self):
+        _, calls, _ = self.run_get([FakeResponse("x")], params={"a": "1"}, headers={"H": "v"}, timeout=10)
+        self.assertEqual(calls[0][1], {"params": {"a": "1"}, "headers": {"H": "v"}, "timeout": 10})
+
+    def test_log_names_the_host_but_not_the_full_url(self):
+        _, _, out = self.run_get([requests.exceptions.ConnectTimeout("t"), FakeResponse("x")])
+        self.assertIn("cafe.daum.net", out)
+        self.assertNotIn("SECRET1", out)
+
+    def test_response_without_a_status_code_is_returned_as_is(self):
+        # 다른 테스트의 가짜 응답처럼 status_code가 없어도 깨지지 않는다
+        plain = FakeResponse("x")
+        plain.__dict__.pop("status_code", None)
+        result, calls, _ = self.run_get([plain])
+        self.assertIs(result, plain)
+        self.assertEqual(len(calls), 1)
+
+
+
 class DaumCollectTest(unittest.TestCase):
     """requests.get을 가짜로 바꿔 여러 게시판 순회를 검증한다."""
 
@@ -202,8 +316,9 @@ class DaumCollectTest(unittest.TestCase):
             self.requested.append((fld, page, url, headers, timeout))
             return FakeResponse(self.pages[(fld, page)])
 
+        self.fake_get = fake_get
         patches = [
-            mock.patch.object(daum_cafe.requests, "get", fake_get),
+            mock.patch.object(common.requests, "get", fake_get),
             mock.patch.object(daum_cafe.time, "sleep"),
             mock.patch("crawlers.common.time.sleep"),
             mock.patch.object(daum_cafe, "DAUM_CAFES", [{**DAUM_CAFE, "boards": [BOARD_A, BOARD_B]}]),
@@ -248,6 +363,28 @@ class DaumCollectTest(unittest.TestCase):
         self.assertIn("⚠", out)
         self.assertIn("A 게시판", out)
 
+    def test_a_transient_timeout_is_retried_instead_of_losing_the_whole_cafe(self):
+        failures = [requests.exceptions.ConnectTimeout("t")]
+
+        def flaky(url, **kw):
+            if failures:
+                raise failures.pop()
+            return self.fake_get(url, **kw)
+
+        with mock.patch.object(common.requests, "get", flaky):
+            posts, out = self.collect(max_pages=5, date_from="2026-12-10", date_to="2026-12-15")
+        self.assertEqual({(p["board_id"], p["dataid"]) for p in posts}, {("AAAA", "10"), ("AAAA", "9"), ("BBBB", "10")})
+        self.assertIn("다시 시도", out)
+
+    def test_a_cafe_that_never_answers_still_fails_loudly(self):
+        # 재시도가 오류를 삼키면 안 된다: 계속 안 열리면 예외가 올라가 워크플로의 점검이 잡는다
+        def dead(url, **kw):
+            raise requests.exceptions.ConnectTimeout("t")
+
+        with mock.patch.object(common.requests, "get", dead):
+            with self.assertRaises(requests.exceptions.ConnectTimeout):
+                self.collect(max_pages=5)
+
     def test_empty_first_page_reports_parse_failure_and_returns_nothing(self):
         self.pages[("BBBB", 1)] = "<html>error</html>"
         posts, out = self.collect(max_pages=5, date_from="2026-12-10")
@@ -290,8 +427,9 @@ class NaverCollectTest(unittest.TestCase):
             self.calls.append((key, params, timeout))
             return data[key]
 
+        self.fake_get = fake_get
         patches = [
-            mock.patch.object(naver_cafe.requests, "get", fake_get),
+            mock.patch.object(common.requests, "get", fake_get),
             mock.patch.object(naver_cafe.time, "sleep"),
             mock.patch("crawlers.common.time.sleep"),
             mock.patch.object(naver_cafe, "NAVER_CAFES", [NAVER_CAFE]),
@@ -318,6 +456,18 @@ class NaverCollectTest(unittest.TestCase):
         self.assertEqual([k for k, *_ in self.calls], [("11", 1), ("11", 2), ("22", 1)])
         self.assertTrue(all(p["search.clubid"] == "999" for _, p, _ in self.calls))
         self.assertTrue(all(t is not None for *_, t in self.calls))
+
+    def test_a_transient_connection_error_is_retried(self):
+        failures = [requests.exceptions.ConnectionError("c")]
+
+        def flaky(url, **kw):
+            if failures:
+                raise failures.pop()
+            return self.fake_get(url, **kw)
+
+        with mock.patch.object(common.requests, "get", flaky):
+            posts = self.collect(max_pages=5, date_from="2026-12-10", date_to="2026-12-15")
+        self.assertEqual([p["dataid"] for p in posts], ["500", "499", "700"])
 
     def test_period_filter_drops_old_posts(self):
         posts = self.collect(max_pages=5, date_from="2026-12-10", date_to="2026-12-15")
