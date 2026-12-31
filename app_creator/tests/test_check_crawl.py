@@ -48,6 +48,26 @@ class SummarizeTest(unittest.TestCase):
         self.assertEqual(result["problems"], [])
 
 
+class SourceFailureTest(unittest.TestCase):
+    LOG = ("수집 기간(작성일 기준): 2026-12-18 ~ 2027-01-01 (최근 14일) / 게시판당 최대 40페이지\n"
+           "[daum_cafe] 수집 실패: ConnectTimeout: cafe.daum.net timed out\n"
+           "[naver_cafe] 1291개 수집\n")
+
+    def test_failure_lines_from_the_crawler_are_collected(self):
+        result = check_crawl.summarize(post("naver_cafe", "b", 3), self.LOG)
+        self.assertEqual(result["source_failures"], ["[daum_cafe] 수집 실패: ConnectTimeout: cafe.daum.net timed out"])
+        self.assertEqual(result["problems"], ["daum_cafe: 수집된 글이 0건"])
+
+    def test_summary_shows_the_reason_under_the_failure(self):
+        text = check_crawl.render(check_crawl.summarize(post("naver_cafe", "b", 3), self.LOG))
+        self.assertIn("크롤러가 남긴 실패 원인:", text)
+        self.assertIn("- `[daum_cafe] 수집 실패: ConnectTimeout: cafe.daum.net timed out`", text)
+
+    def test_no_reason_section_when_nothing_failed(self):
+        text = check_crawl.render(check_crawl.summarize(post("daum_cafe") + post("naver_cafe"), "정상 로그\n"))
+        self.assertNotIn("실패 원인", text)
+
+
 class MainTest(unittest.TestCase):
     def run_main(self, posts, log=None):
         with tempfile.TemporaryDirectory() as tmp:

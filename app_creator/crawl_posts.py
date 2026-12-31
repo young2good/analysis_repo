@@ -42,7 +42,13 @@ CRAWLERS = [
 ]
 
 
-def main(days=DEFAULT_DAYS, date_from=None, date_to=None, max_pages=MAX_PAGES):
+def main(days=DEFAULT_DAYS, date_from=None, date_to=None, max_pages=MAX_PAGES, keep_going=False):
+    """keep_going=True면 한 출처가 실패해도 오류를 한 줄 남기고 나머지를 계속 수집한다.
+
+    기본(False)은 첫 오류에서 멈춰 파일을 쓰지 않는다 — 앱의 새로고침 버튼은 이 동작에 기대
+    (실패하면 기존 데이터를 그대로 두고 오류를 보여 준다). 워크플로만 --keep-going을 켜서
+    어느 출처가 왜 실패했는지 로그에 남기고, 출처별 글 수 점검(check_crawl.py)이 실패를 가린다.
+    """
     d_to = date.fromisoformat(date_to) if date_to else date.today()
     d_from = date.fromisoformat(date_from) if date_from else d_to - timedelta(days=days)
     label = "직접 지정" if (date_from or date_to) else f"최근 {days}일"
@@ -50,11 +56,18 @@ def main(days=DEFAULT_DAYS, date_from=None, date_to=None, max_pages=MAX_PAGES):
 
     all_posts = []
     for crawler in CRAWLERS:
-        posts = crawler.collect_posts(
-            max_pages=max_pages,
-            date_from=d_from.isoformat(),
-            date_to=d_to.isoformat(),
-        )
+        try:
+            posts = crawler.collect_posts(
+                max_pages=max_pages,
+                date_from=d_from.isoformat(),
+                date_to=d_to.isoformat(),
+            )
+        except Exception as exc:
+            if not keep_going:
+                raise
+            # check_crawl.py가 이 문구("수집 실패")를 읽어 요약에 원인으로 보여 준다
+            print(f"[{crawler.SOURCE}] 수집 실패: {type(exc).__name__}: {str(exc)[:300]}")
+            continue
         print(f"[{crawler.SOURCE}] {len(posts)}개 수집")
         all_posts.extend(posts)
 
@@ -83,5 +96,9 @@ if __name__ == "__main__":
         "--max-pages", type=int, default=MAX_PAGES,
         help=f"게시판당 목록 최대 페이지 수 (기본 {MAX_PAGES} — 오래된 기간 조회 시 늘릴 것)",
     )
+    parser.add_argument(
+        "--keep-going", action="store_true",
+        help="한 출처가 실패해도 멈추지 않고 나머지를 수집한다 (실패한 출처는 로그에 '수집 실패'로 남김)",
+    )
     args = parser.parse_args()
-    main(args.days, args.date_from, args.date_to, args.max_pages)
+    main(args.days, args.date_from, args.date_to, args.max_pages, args.keep_going)
