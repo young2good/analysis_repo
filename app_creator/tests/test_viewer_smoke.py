@@ -7,6 +7,7 @@ app_creator 폴더에서 실행한다:
     python -m unittest discover -s tests -v
 """
 import json
+import os
 import re
 import sys
 import tempfile
@@ -24,7 +25,7 @@ except ImportError:  # pragma: no cover
     AppTest = None
 
 import parsing  # noqa: E402
-from viewer import data, filters, styles  # noqa: E402
+from viewer import data, filters, styles, updater  # noqa: E402
 
 
 @unittest.skipIf(AppTest is None, "streamlit이 설치된 환경에서만 실행한다")
@@ -33,6 +34,9 @@ class ViewerSmokeTest(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.tmp = Path(self._tmp.name)
         self.addCleanup(self._tmp.cleanup)
+        # 새로고침 문지기는 서버 전체가 같이 쓰는 모듈 객체라, 테스트끼리 쿨다운이 새지 않게 매번 비운다.
+        updater.GATE.reset()
+        self.addCleanup(updater.GATE.reset)
 
     def run_app(self, posts_json: Path, click_update=False, interact=None, **patches):
         """data.POSTS_JSON을 posts_json으로 바꿔 놓고 뷰어를 한 번 실행한다(없는 경로면 샘플을 읽는다).
@@ -373,6 +377,147 @@ class ViewerSmokeTest(unittest.TestCase):
         crawl_args = list(run_script.call_args_list[0].args)
         self.assertEqual(crawl_args[crawl_args.index("--max-pages") + 1], "1")  # 테스트값(viewer/updater.py)
         self.assertTrue(any("새로고침 완료" in s.label for s in at.status))  # 끝나면 진행 표시가 완료로 바뀐다
+
+    # ── 새로고침 쿨다운: 서버 전체에서 한 번에 한 명, 끝난 뒤 10분은 비활성 + 카운트다운 ──
+
+    def refresh_button(self, at):
+        return next(b for b in at.button if b.label == self.REFRESH)
+
+    def countdown_notes(self, at):
+        return [t for t in self.texts(at.caption) if "다시 누를 수 있기까지" in t]
+
+    def refresh_once(self, **kwargs):
+        with mock.patch("viewer.updater.run_script", return_value="ok") as run_script:
+            at = self.run_app(self.tmp / "missing.json", click_update=True, **kwargs)
+        return at, run_script
+
+    def test_the_button_starts_enabled_with_no_countdown(self):
+        at = self.run_app(self.tmp / "missing.json")
+        self.assertFalse(self.refresh_button(at).disabled)
+        self.assertEqual(self.countdown_notes(at), [])
+
+    def test_after_a_refresh_the_button_is_disabled_with_a_countdown_from_ten_minutes(self):
+        at, run_script = self.refresh_once()
+        self.assertEqual(len(at.exception), 0)
+        self.assertEqual(run_script.call_count, 2)  # 크롤링 + 파싱
+        self.assertTrue(self.refresh_button(at).disabled)
+        notes = self.countdown_notes(at)
+        self.assertEqual(len(notes), 1)
+        self.assertRegex(notes[0], r"기까지 (10:00|09:5\d)")  # 끝난 직후라 10분에서 시작한다
+        self.assertEqual(updater.GATE.status()[0], updater.COOLING)
+
+    def test_anyone_opening_the_page_during_the_countdown_sees_it_disabled_too(self):
+        self.refresh_once()  # 한 명이 새로고침한다
+        with mock.patch("viewer.updater.run_script") as run_script:
+            other = self.run_app(self.tmp / "missing.json")  # 다른 접속
+        self.assertTrue(self.refresh_button(other).disabled)
+        self.assertEqual(len(self.countdown_notes(other)), 1)
+        run_script.assert_not_called()
+
+    def test_a_press_that_slips_through_during_the_countdown_is_refused_without_crawling(self):
+        self.refresh_once()
+        with mock.patch("viewer.updater.run_script") as run_script:
+            at = self.run_app(
+                self.tmp / "missing.json",
+                interact=lambda a: a.session_state.__setitem__("refresh_requested", True),
+            )
+        run_script.assert_not_called()
+        self.assertEqual(len(at.exception), 0)
+        self.assertIn("이번 요청은 실행하지 않았어요", "\n".join(self.texts(at.info)))
+        self.assertTrue(self.refresh_button(at).disabled)
+
+    def test_while_someone_else_is_refreshing_the_button_is_disabled_and_says_so(self):
+        self.assertTrue(updater.GATE.try_start())  # 다른 접속이 크롤링 중이다
+        at = self.run_app(self.tmp / "missing.json")
+        self.assertTrue(self.refresh_button(at).disabled)
+        self.assertTrue(any("지금 새로고침 중이에요" in t for t in self.texts(at.caption)))
+
+    def test_the_button_comes_back_when_the_ten_minutes_are_over(self):
+        self.refresh_once()
+        updater.GATE.reset()  # 10분이 지난 것과 같다(시간 경과 자체는 test_updater.py에서 본다)
+        at = self.run_app(self.tmp / "missing.json")
+        self.assertFalse(self.refresh_button(at).disabled)
+        self.assertEqual(self.countdown_notes(at), [])
+
+    def test_a_failed_refresh_also_starts_the_countdown_and_the_error_is_shown(self):
+        with mock.patch("viewer.updater.run_script", side_effect=RuntimeError("차단됨")):
+            at = self.run_app(self.tmp / "missing.json", click_update=True)
+        self.assertEqual(len(at.exception), 0)
+        self.assertIn("차단됨", "\n".join(self.texts(at.error)))
+        self.assertTrue(self.refresh_button(at).disabled)
+        self.assertEqual(len(self.countdown_notes(at)), 1)
+
+    def test_the_countdown_length_can_be_shortened_for_trying_it_out(self):
+        with mock.patch.dict(os.environ, {"KICKOFF_REFRESH_COOLDOWN": "0"}):
+            at, _ = self.refresh_once()
+        self.assertEqual(len(at.exception), 0)
+        self.assertFalse(self.refresh_button(at).disabled)  # 0초면 바로 다시 누를 수 있다
+        self.assertEqual(self.countdown_notes(at), [])
+
+    # ── 배포 화면: 새로고침이 서버 파일을 방문자 모두에게 덮어쓰므로 숨긴다 ──
+
+    def run_deployed(self, posts_json: Path, **kwargs):
+        """KICKOFF_REFRESH=0으로 배포 화면을 흉내 내 뷰어를 실행한다."""
+        with mock.patch.dict(os.environ, {"KICKOFF_REFRESH": "0"}):
+            return self.run_app(posts_json, **kwargs)
+
+    def test_deployed_view_has_no_refresh_panel_but_keeps_everything_else(self):
+        with mock.patch("viewer.updater.run_script") as run_script:
+            at = self.run_deployed(self.tmp / "missing.json")
+        self.assertEqual(len(at.exception), 0)
+        self.assertNotIn("수집 시작일", [d.label for d in at.date_input])  # 수집 시작일 칸이 없다(경기 날짜 달력은 남는다)
+        self.assertNotIn(self.REFRESH, [b.label for b in at.button])
+        shown = "\n".join(self.texts(at.markdown) + self.texts(at.caption))
+        self.assertNotIn("수집합니다", shown)  # 수집 설명도 없다
+        self.assertNotIn("게시글 새로고침", shown)  # 없는 버튼을 안내하지 않는다
+        run_script.assert_not_called()  # 크롤링은 어떤 경로로도 돌지 않는다
+        html = "\n".join(self.texts(at.markdown))
+        self.assertIn("hero-eyebrow\">KICKOFF<", html)  # 제목은 그대로 나온다
+        self.assertIn("kpi-row", html)
+        self.assertIsNotNone(self.pills(at, "시도 선택"))  # 사이드바 필터도 그대로다
+
+    def test_deployed_note_gives_the_span_without_a_misleading_update_time(self):
+        sample = json.loads(data.SAMPLE_JSON.read_text(encoding="utf-8"))
+        for p in sample:
+            p["created"] = "2026-12-10"
+        sample[0]["created"] = "2026-12-03"
+        path = self.tmp / "posts_temp.json"
+        path.write_text(json.dumps(sample, ensure_ascii=False), encoding="utf-8")
+
+        at = self.run_deployed(path)
+        self.assertEqual(len(at.exception), 0)
+        notes = [t for t in self.texts(at.caption) if "작성된 글" in t]
+        self.assertEqual(len(notes), 1)
+        self.assertIn("12월 3일부터", notes[0])
+        # 배포에서 파일 수정 시각은 저장소를 내려받은 때라 데이터를 만든 때가 아니다.
+        self.assertNotIn("마지막 업데이트", notes[0])
+
+    def test_deployed_notice_for_sample_empty_and_old_files_does_not_point_at_the_missing_button(self):
+        at = self.run_deployed(self.tmp / "missing.json")
+        self.assertTrue(any(t.startswith("샘플 데이터입니다.") for t in self.texts(at.caption)))
+
+        empty = self.tmp / "empty.json"
+        empty.write_text("[]", encoding="utf-8")
+        info = "\n".join(self.texts(self.run_deployed(empty).info))
+        self.assertIn("표시할 글이 없습니다", info)
+        self.assertNotIn("게시글 새로고침", info)
+        self.assertIn("posts_temp.json", info)
+
+        sample = json.loads(data.SAMPLE_JSON.read_text(encoding="utf-8"))
+        for p in sample:
+            p.pop("repost_of")
+        old = self.tmp / "old.json"
+        old.write_text(json.dumps(sample, ensure_ascii=False), encoding="utf-8")
+        message = "\n".join(self.texts(self.run_deployed(old).error))
+        self.assertIn("옛 형식", message)
+        self.assertIn("repost_of", message)
+        self.assertNotIn("게시글 새로고침", message)
+
+    def test_the_setting_can_force_the_refresh_panel_on(self):
+        with mock.patch.dict(os.environ, {"KICKOFF_REFRESH": "1"}):
+            at = self.run_app(self.tmp / "missing.json")
+        self.assertIn(self.REFRESH, [b.label for b in at.button])
+        self.assertIn("수집 시작일", [d.label for d in at.date_input])
 
 
 if __name__ == "__main__":
