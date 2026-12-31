@@ -29,6 +29,34 @@ class ParseMatchDateTest(unittest.TestCase):
             self.assertIsNone(data.parse_match_date(value), value)
 
 
+class CreatedRangeTest(unittest.TestCase):
+    def test_earliest_and_latest_creation_day(self):
+        posts = [post("1", "2026-12-10"), post("2", "2026-12-03"), post("3", "2026-12-16"), post("4", "2026-12-09")]
+        self.assertEqual(data.created_range(posts), (date(2026, 12, 3), date(2026, 12, 16)))
+
+    def test_single_day_gives_the_same_day_twice(self):
+        self.assertEqual(data.created_range([post("1", "2026-12-10")]), (date(2026, 12, 10), date(2026, 12, 10)))
+
+    def test_unreadable_or_missing_creation_days_are_skipped(self):
+        posts = [post("1", ""), post("2", "어제"), {"dataid": "3"}, post("4", "2026-12-12"), post("5", None)]
+        self.assertEqual(data.created_range(posts), (date(2026, 12, 12), date(2026, 12, 12)))
+
+    def test_a_time_after_the_day_is_ignored(self):
+        self.assertEqual(
+            data.created_range([post("1", "2026-12-12 09:30"), post("2", "2026-12-14T23:59:00")]),
+            (date(2026, 12, 12), date(2026, 12, 14)),
+        )
+
+    def test_nothing_readable_is_none(self):
+        self.assertIsNone(data.created_range([]))
+        self.assertIsNone(data.created_range([post("1", ""), post("2", "x")]))
+
+    def test_the_range_covers_every_item_of_a_multi_date_post(self):
+        """한 글이 날짜마다 항목으로 나뉘어도 작성일은 같으니 기간은 그대로다."""
+        posts = [post("1", "2026-12-10", "2026-12-13"), post("1", "2026-12-10", "2026-12-20")]
+        self.assertEqual(data.created_range(posts), (date(2026, 12, 10), date(2026, 12, 10)))
+
+
 class BuildFrameTest(unittest.TestCase):
     def test_newest_created_first_then_numeric_dataid_descending(self):
         df = data.build_frame([

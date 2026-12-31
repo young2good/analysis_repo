@@ -289,6 +289,54 @@ class MatchListTest(unittest.TestCase):
         self.assertIn("3건", html)
 
 
+class HeaderNoteTest(unittest.TestCase):
+    """상단 안내 문구. 마우스를 올려야 뜨는 도움말이 아니라 화면에 늘 보이는 글자로 쓴다."""
+
+    TODAY = date(2026, 12, 31)
+
+    def test_crawl_range_note_says_from_which_day_to_today_and_that_it_is_the_posting_date(self):
+        note = render.crawl_range_note(date(2026, 12, 1), self.TODAY)
+        self.assertEqual(
+            note,
+            "12월 1일 이후부터 오늘까지 작성된 글을 수집합니다. 글을 올린 날짜 기준이며 경기 날짜와는 무관합니다.",
+        )
+
+    def test_crawl_range_note_follows_the_chosen_day(self):
+        self.assertTrue(render.crawl_range_note(date(2026, 12, 25), self.TODAY).startswith("12월 25일 이후부터 오늘까지"))
+        self.assertTrue(render.crawl_range_note(self.TODAY, self.TODAY).startswith("12월 31일 이후부터 오늘까지"))
+
+    def test_crawl_range_note_adds_the_year_for_another_year(self):
+        note = render.crawl_range_note(date(2025, 12, 20), date(2026, 1, 5))
+        self.assertTrue(note.startswith("2025년 12월 20일 이후부터 오늘까지"))
+
+    def test_data_range_note_in_the_same_year(self):
+        note = render.data_range_note((date(2026, 12, 2), date(2026, 12, 16)), 2893, self.TODAY)
+        self.assertEqual(note, "12월 2일부터 12월 16일까지 작성된 글 2,893건 중에서 보여 줍니다.")
+
+    def test_data_range_note_for_a_single_day(self):
+        note = render.data_range_note((date(2026, 12, 16), date(2026, 12, 16)), 20, self.TODAY)
+        self.assertEqual(note, "12월 16일에 작성된 글 20건 중에서 보여 줍니다.")
+
+    def test_data_range_note_adds_the_year_once_when_the_data_is_from_last_year(self):
+        note = render.data_range_note((date(2026, 12, 2), date(2026, 12, 16)), 2893, date(2027, 1, 1))
+        self.assertEqual(note, "2026년 12월 2일부터 12월 16일까지 작성된 글 2,893건 중에서 보여 줍니다.")
+
+    def test_data_range_note_adds_both_years_when_the_range_crosses_a_new_year(self):
+        note = render.data_range_note((date(2026, 12, 28), date(2027, 1, 3)), 50, date(2027, 1, 4))
+        self.assertEqual(note, "2026년 12월 28일부터 2027년 1월 3일까지 작성된 글 50건 중에서 보여 줍니다.")
+
+    def test_data_range_note_without_a_readable_range_still_gives_the_count(self):
+        self.assertEqual(render.data_range_note(None, 1200, self.TODAY), "전체 글 1,200건 중에서 보여 줍니다.")
+
+    def test_notes_avoid_the_tilde_that_markdown_reads_as_strikethrough(self):
+        notes = [
+            render.crawl_range_note(date(2026, 12, 1), self.TODAY),
+            render.data_range_note((date(2026, 12, 2), date(2026, 12, 16)), 10, self.TODAY),
+        ]
+        for note in notes:
+            self.assertNotIn("~", note)
+
+
 class ChipsAndKpiTest(unittest.TestCase):
     def test_no_chips_gives_empty_string(self):
         self.assertEqual(render.build_filter_chips([]), "")

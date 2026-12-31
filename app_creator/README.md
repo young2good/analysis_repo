@@ -10,7 +10,7 @@
 | `posts_temp.json` | 아니오 (`.gitignore`) | 파싱 결과이자 뷰어가 읽는 데이터. `parse_posts.py`가 만든다 |
 | `posts_sample.json` | 예 | 데이터 포맷 예시(게시판당 최신 5건 + 고양시 글 일부). 글 필드가 바뀔 때만 갱신한다 |
 
-저장소를 처음 받아 `posts_temp.json`이 아직 없으면 뷰어는 `posts_sample.json`을 대신 보여 준다. "데이터 업데이트"를 누르면 크롤링과 파싱이 실행되어 `posts_temp.json`이 만들어진다. 글의 필드가 바뀌면 샘플도 새 포맷으로 다시 만들어 커밋한다.
+저장소를 처음 받아 `posts_temp.json`이 아직 없으면 뷰어는 `posts_sample.json`을 대신 보여 준다. "게시글 새로고침"을 누르면 크롤링과 파싱이 실행되어 `posts_temp.json`이 만들어진다. 글의 필드가 바뀌면 샘플도 새 포맷으로 다시 만들어 커밋한다.
 
 ## 로컬 실행
 
@@ -28,7 +28,7 @@ app_creator/
 ├─ crawl_posts.py       크롤링 실행 → posts_raw.json
 ├─ parse_posts.py       파싱 실행 → posts_temp.json
 ├─ kickoff.py           Streamlit 뷰어 (진입 파일: 위젯을 그리고 흐름을 잇는다)
-├─ viewer/              뷰어 부품: data(읽기)·filters(필터·KPI)·render(HTML)·style.css·updater(업데이트 실행)
+├─ viewer/              뷰어 부품: data(읽기)·filters(필터·KPI)·render(HTML)·style.css·updater(새로고침 실행)
 ├─ posts_sample.json    데이터 포맷 예시 (추적)
 ├─ crawlers/            카페 크롤러와 게시판 목록 (boards.py)
 ├─ parsing/             장소·날짜·시간·의도 파싱, 장소 사전(data/), 글 필드 계약(schema.py)
@@ -56,7 +56,7 @@ app_creator/
 
 - 필드를 더하거나 바꿀 때는 `schema.py` → 파싱 코드 → `posts_sample.json`(`parse_posts.py` 결과로 다시 생성) 순서로 맞춘다. `tests/test_schema.py`가 `enrich()` 출력과 `posts_sample.json`이 `schema.py`와 어긋나면 실패한다.
 - `parse_posts.py`는 값의 타입이 정의와 다르면 경고를 출력하고 저장은 계속한다.
-- 뷰어는 필드가 빠진 옛 형식의 `posts_temp.json`을 읽으면 어떤 필드가 없는지 알려 주고 멈춘다. "데이터 업데이트"를 누르거나 `python parse_posts.py`를 다시 실행하면 된다.
+- 뷰어는 필드가 빠진 옛 형식의 `posts_temp.json`을 읽으면 어떤 필드가 없는지 알려 주고 멈춘다. "게시글 새로고침"을 누르거나 `python parse_posts.py`를 다시 실행하면 된다.
 
 ## 크롤링 소스 관리
 
@@ -111,6 +111,15 @@ app_creator/
 - 글자마다 띄어 쓴 제목(`2 0 2 6 년 …`)은 읽지 않고 시간 미정으로 둔다(2026-12 기준 3건).
 - 뷰어는 이 값을 계산하지 않고 그대로 읽는다. 정렬은 `start_time`, 시간대 필터는 `time_band`, 요일 필터는 `match_date` 기준이다.
 - 제목에 남은 HTML 엔티티(`&lt;`, `&#128311;`)는 파싱 첫 단계에서 풀어 일반 문자로 바꾼다. 원문은 `posts_raw.json`에 그대로 있다.
+
+## 상단 새로고침 패널
+
+화면 맨 위 왼쪽은 제목이고 오른쪽 칸이 "게시글 새로고침" 패널이다(좁은 화면에서는 위아래로 쌓인다). 패널 안은 **수집 시작일**(기본은 이번 달 1일) → 설명 → **🔄 게시글 새로고침** 버튼 순서다. 버튼을 누르면 크롤링(`crawl_posts.py`, 작성일이 시작일~오늘인 글)과 파싱(`parse_posts.py`)이 차례로 돌고 화면이 새 데이터로 바뀐다.
+
+- 설명은 `이후부터 오늘까지 작성된 글을 수집합니다. 글을 올린 날짜 기준이며 경기 날짜와는 무관합니다.`로 날짜 칸 밑에 늘 보인다. 경기 날짜는 세부 필터로 거른다. 올해가 아닌 날짜를 고르면 연도도 적는다.
+- 마우스를 올려야 뜨는 도움말(`help=`)은 이 패널에 쓰지 않는다. 모바일에는 hover가 없어서 설명이 늘 보이는 글자여야 한다.
+- 패널 아래 한 줄은 `마지막 업데이트 <파일 수정 시각> · <기간>에 작성된 글 N건 중에서 보여 줍니다.`이다. 기간은 읽은 파일에 든 글의 작성일(`created`)의 가장 이른 날과 늦은 날이라, 위 수집 시작일 칸의 값(다음에 수집할 범위)과 다를 수 있다. 지역·요일·시간대 같은 필터는 이 글들 위에서 걸리고, N은 항목이 아니라 글(주소) 수다. 샘플 데이터를 읽을 때는 `샘플 데이터입니다`로 시작한다.
+- 문구를 만드는 함수는 `viewer/render.py`의 `crawl_range_note`·`data_range_note`, 기간은 `viewer/data.py`의 `created_range`다.
 
 ## 뷰어 필터
 

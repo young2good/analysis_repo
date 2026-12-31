@@ -30,6 +30,13 @@ def parse_match_date(md) -> date | None:
         return None
 
 
+def created_range(posts: list) -> tuple[date, date] | None:
+    """글 작성일(created)의 가장 이른 날과 가장 늦은 날. 읽을 수 있는 작성일이 하나도 없으면 None.
+    화면에 "언제부터 언제까지 작성된 글을 보고 있는지" 알려 주는 데 쓴다."""
+    days = [d for d in (parse_match_date(str(p.get("created", ""))[:10]) for p in posts) if d]
+    return (min(days), max(days)) if days else None
+
+
 def build_frame(posts: list) -> pd.DataFrame:
     """글 목록을 화면용 DataFrame으로 만든다. 작성일 최신순(같은 날은 글 번호가 큰 순)이고,
     경기일을 date로 바꾼 match_dt 열이 붙는다. 글의 필드 자체는 계산하지 않고 그대로 둔다."""

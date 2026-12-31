@@ -1,7 +1,7 @@
 """KICKOFF — 파싱이 끝난 posts_temp.json을 읽어 화면에 보여주는 순수 뷰어.
 
 데이터 생성 파이프라인: crawl_posts.py(크롤링) → parse_posts.py(파싱) → posts_temp.json
-상단 "데이터 업데이트" 버튼으로 위 파이프라인을 화면에서 직접 실행할 수 있다.
+상단 "게시글 새로고침" 버튼으로 위 파이프라인을 화면에서 직접 실행할 수 있다.
 
 이 파일은 위젯을 그리고 흐름을 잇는다. 데이터 읽기·필터·HTML 생성은 viewer/ 패키지에 있다.
 """
@@ -18,38 +18,38 @@ from viewer.styles import APP_CSS
 # ── UI ─────────────────────────────────────────
 st.set_page_config(page_title="KICKOFF · 수도권 축구 매칭", page_icon="⚽", layout="wide")
 st.markdown(APP_CSS, unsafe_allow_html=True)
-st.markdown(
-    """
-    <div class="app-hero">
-      <div class="hero-eyebrow">KICKOFF</div>
-      <div class="hero-title">이번 주 축구,<br><span class="hl">어디서</span> 할까? <span class="hl">누구랑</span> 할까?</div>
-      <div class="hero-sub">Find your match. Kick off.<br>서울·경기·인천 축구 매칭·양도·초청 경기를 한곳에서</div>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
 
-col_btn, col_from, col_mtime = st.columns([1, 1, 2], vertical_alignment="center")
-with col_btn:
-    update_clicked = st.button("🔄 데이터 업데이트", help="크롤링 → 파싱 순서로 실행 후 화면을 갱신합니다")
-with col_from:
-    today = date.today()
-    crawl_from = st.date_input(
-        "수집 시작일 (작성일 기준, 오늘까지 수집)",
-        value=today.replace(day=1),
-        max_value=today,
-        help="이 날짜부터 오늘까지 '작성된' 게시글을 수집합니다. "
-             "제목에 적힌 경기 날짜와는 무관하며, 경기 날짜는 아래 상세 필터의 달력으로 조회하세요.",
+# 위쪽 줄: 왼쪽은 제목, 오른쪽은 게시글 새로고침 패널(수집 시작일 · 설명 · 새로고침 버튼).
+# 좁은 화면(모바일)에서는 Streamlit이 두 칸을 위아래로 쌓는다. 패널 안은 위젯을 한 줄에 하나씩 쌓아
+# 칸이 좁아져도 글자가 깨지지 않게 하고, 설명은 마우스를 올려야 뜨는 help= 대신 늘 보이는 글자로 둔다.
+today = date.today()
+col_hero, col_panel = st.columns([3, 2], gap="medium", vertical_alignment="center")
+with col_hero:
+    st.markdown(
+        """
+        <div class="app-hero">
+          <div class="hero-eyebrow">KICKOFF</div>
+          <div class="hero-title">이번 주 축구,<br><span class="hl">어디서</span> 할까? <span class="hl">누구랑</span> 할까?</div>
+          <div class="hero-sub">Find your match. Kick off.<br>서울·경기·인천 축구 매칭·양도·초청 경기를 한곳에서</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
-with col_mtime:
-    mtime_slot = st.empty()  # 업데이트 완료 후 최신 시각으로 채우기 위해 자리만 확보
+with col_panel:
+    with st.container(border=True):
+        crawl_from = st.date_input("수집 시작일", value=today.replace(day=1), max_value=today)
+        st.caption(render.crawl_range_note(crawl_from, today))
+        update_clicked = st.button("🔄 게시글 새로고침", width="stretch")
+
+# 마지막 업데이트와 보는 기간. 새로고침이 끝나 데이터를 읽은 뒤에 채우려고 자리만 잡아 둔다.
+mtime_slot = st.empty()
 
 crawl_to = today
 
 if update_clicked:
     # 게시판당 최대 페이지 수(테스트값 ↔ 운영값)는 viewer/updater.py의 crawl_pages()에서 정한다.
     crawl_pages = updater.crawl_pages(today, crawl_from)
-    with st.status("데이터 업데이트 중...", expanded=True) as status:
+    with st.status("게시글 새로고침 중...", expanded=True) as status:
         try:
             st.write(f"1/2 크롤링 중... (작성일 {crawl_from} ~ {crawl_to})")
             st.code(updater.run_script(
@@ -60,9 +60,9 @@ if update_clicked:
             ))
             st.write("2/2 파싱 중... (parse_posts.py)")
             st.code(updater.run_script("parse_posts.py"))
-            status.update(label="업데이트 완료 — 아래 목록은 최신 데이터입니다", state="complete", expanded=False)
+            status.update(label="새로고침 완료 — 아래 목록은 최신 게시글입니다", state="complete", expanded=False)
         except Exception as e:
-            status.update(label="업데이트 실패 — 기존 데이터로 표시합니다", state="error")
+            status.update(label="새로고침 실패 — 기존 데이터로 표시합니다", state="error")
             st.error(f"{e}")
 
 data_path = data.resolve_data_path()
@@ -71,22 +71,25 @@ posts = data.load_posts(data_path)
 # 개발 편의용: json에 담긴 전체 글 수. 도시·글 구분 필터와 재게시 접기를 적용하기 전 값이다.
 # 한 글에 날짜가 여러 개면 날짜마다 항목이 있으니, 항목이 아니라 글 주소로 센다.
 total_posts = len({p["url"] for p in posts})
+# 마지막 업데이트 시각과, 지금 화면이 어느 기간에 작성된 글을 바탕으로 하는지(이 위에 지역·요일 등 필터가 걸린다).
+# 기간은 파일에 든 글의 작성일에서 읽으므로, 수집 시작일 칸의 값(다음에 수집할 범위)과 다를 수 있다.
+range_note = render.data_range_note(data.created_range(posts), total_posts, today)
 if data_path == data.POSTS_JSON:
     mtime = datetime.fromtimestamp(data.POSTS_JSON.stat().st_mtime)
-    mtime_slot.caption(f"마지막 업데이트: {mtime:%Y-%m-%d %H:%M} · 전체 글 {total_posts:,}건")
+    mtime_slot.caption(f"마지막 업데이트 {mtime:%Y-%m-%d %H:%M} · {range_note}")
 else:
-    mtime_slot.caption(f"샘플 데이터입니다 (전체 글 {total_posts:,}건). 업데이트를 누르면 최신 글로 바뀝니다.")
+    mtime_slot.caption(f"샘플 데이터입니다. 게시글 새로고침을 누르면 최신 글로 바뀝니다. · {range_note}")
 
 # 글의 필드 목록은 parsing/schema.py가 정한다. 뷰어는 그 필드를 계산 없이 읽기만 하므로,
 # 필드가 빠진 옛 형식 파일은 중간에 KeyError로 죽기 전에 여기서 안내하고 멈춘다.
 if not posts:
-    st.info("표시할 글이 없습니다. 위의 '데이터 업데이트'로 글을 수집해 주세요.")
+    st.info("표시할 글이 없습니다. 위의 '게시글 새로고침'으로 글을 수집해 주세요.")
     st.stop()
 _missing = missing_fields(posts)
 if _missing:
     st.error(
         f"`{data_path.name}`이 옛 형식이라 읽을 수 없습니다 (없는 필드: {', '.join(_missing)}). "
-        "위의 '데이터 업데이트'를 누르거나 `python parse_posts.py`를 다시 실행해 주세요."
+        "위의 '게시글 새로고침'을 누르거나 `python parse_posts.py`를 다시 실행해 주세요."
     )
     st.stop()
 

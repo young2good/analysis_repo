@@ -1,7 +1,7 @@
 """kickoff.py 스모크 테스트: Streamlit AppTest로 화면을 실제로 한 번 그려 본다.
 
 네트워크·서버 없이 돈다. 데이터는 tmp 파일이나 저장소의 posts_sample.json을 쓰므로 로컬의 posts_temp.json과
-무관하다. streamlit이 없는 환경에서는 건너뛴다. "데이터 업데이트"는 run_script를 가짜로 바꿔 크롤링하지 않는다.
+무관하다. streamlit이 없는 환경에서는 건너뛴다. "게시글 새로고침"은 run_script를 가짜로 바꿔 크롤링하지 않는다.
 
 app_creator 폴더에서 실행한다:
     python -m unittest discover -s tests -v
@@ -11,6 +11,7 @@ import re
 import sys
 import tempfile
 import unittest
+from datetime import date, timedelta
 from pathlib import Path
 from unittest import mock
 
@@ -68,6 +69,60 @@ class ViewerSmokeTest(unittest.TestCase):
         self.assertIn("hero-eyebrow\">KICKOFF<", html)  # 앱 이름이 히어로에 나온다
         self.assertIn("kpi-row", html)
         self.assertTrue("match-card" in html or "empty-note" in html)
+
+    REFRESH = "🔄 게시글 새로고침"
+
+    def test_refresh_panel_explains_itself_with_visible_text_not_hover_help(self):
+        at = self.run_app(self.tmp / "missing.json")
+        self.assertEqual(len(at.exception), 0)
+        labels = [b.label for b in at.button]
+        self.assertIn(self.REFRESH, labels)
+        shown = "\n".join(self.texts(at.markdown) + self.texts(at.caption) + labels)
+        self.assertNotIn("데이터 업데이트", shown)  # 옛 이름이 어디에도 남지 않는다
+
+        # 마우스를 올려야 뜨는 도움말(help=)은 쓰지 않는다. 모바일에는 hover가 없다.
+        self.assertEqual(at.date_input[0].label, "수집 시작일")
+        self.assertFalse(at.date_input[0].help)
+        self.assertFalse(next(b for b in at.button if b.label == self.REFRESH).help)
+
+        today = date.today()
+        explained = [t for t in self.texts(at.caption) if "이후부터 오늘까지 작성된 글을 수집합니다" in t]
+        self.assertEqual(len(explained), 1)
+        self.assertTrue(explained[0].startswith(f"{today.month}월 1일 이후부터"))  # 기본 시작일은 이번 달 1일
+        self.assertIn("경기 날짜와는 무관", explained[0])
+
+    def test_refresh_panel_follows_the_chosen_start_day(self):
+        today = date.today()
+        picked = today - timedelta(days=3)
+        at = self.run_app(self.tmp / "missing.json", interact=lambda a: a.date_input[0].set_value(picked))
+        self.assertEqual(len(at.exception), 0)
+        year = f"{picked.year}년 " if picked.year != today.year else ""  # 올해가 아니면 연도도 적는다
+        expected = f"{year}{picked.month}월 {picked.day}일 이후부터 오늘까지"
+        self.assertTrue(any(t.startswith(expected) for t in self.texts(at.caption)), expected)
+
+    def test_header_note_gives_last_update_and_the_span_of_posts_being_viewed(self):
+        sample = json.loads(data.SAMPLE_JSON.read_text(encoding="utf-8"))
+        for p in sample:
+            p["created"] = "2026-12-10"
+        sample[0]["created"] = "2026-12-03"
+        sample[-1]["created"] = "2026-12-20"
+        path = self.tmp / "posts_temp.json"
+        path.write_text(json.dumps(sample, ensure_ascii=False), encoding="utf-8")
+
+        at = self.run_app(path)
+        self.assertEqual(len(at.exception), 0)
+        note = next(t for t in self.texts(at.caption) if "마지막 업데이트" in t)
+        self.assertRegex(note, r"마지막 업데이트 \d{4}-\d{2}-\d{2} \d{2}:\d{2}")
+        self.assertIn("12월 3일부터", note)
+        self.assertIn("12월 20일까지 작성된 글", note)
+        self.assertIn(f"글 {len({p['url'] for p in sample}):,}건 중에서", note)
+
+    def test_sample_note_also_gives_the_span_and_names_the_refresh_button(self):
+        at = self.run_app(self.tmp / "missing.json")
+        note = next(t for t in self.texts(at.caption) if "샘플 데이터입니다" in t)
+        self.assertIn("게시글 새로고침을 누르면", note)
+        self.assertIn("작성된 글", note)
+        self.assertNotIn("마지막 업데이트", note)
 
     def test_region_starts_as_everywhere_and_sub_regions_follow_the_chosen_sido(self):
         at = self.run_app(self.tmp / "missing.json")
@@ -140,6 +195,7 @@ class ViewerSmokeTest(unittest.TestCase):
         self.assertEqual(len(at.exception), 0)
         message = "\n".join(self.texts(at.error))
         self.assertIn("옛 형식", message)
+        self.assertIn("게시글 새로고침", message)  # 화면에 있는 버튼 이름 그대로 안내한다
         for key in gone:
             self.assertIn(key, message)
 
@@ -205,7 +261,7 @@ class ViewerSmokeTest(unittest.TestCase):
             self.assertIn(header, html)
         for badge in ("📅 1/3", "📅 2/3", "📅 3/3"):
             self.assertIn(badge, html)
-        self.assertTrue(any("전체 글 1건" in t for t in self.texts(at.caption)))  # 글 한 건이다(항목 3개가 아니다)
+        self.assertTrue(any("글 1건 중에서" in t for t in self.texts(at.caption)))  # 글 한 건이다(항목 3개가 아니다)
 
     def test_intent_filter_also_matches_the_post_folded_inside_a_card(self):
         # 카드는 상대구함이고 기타 글이 그 안에 접혀 있다. 기타만 골라도 그 카드가 남는다
@@ -219,7 +275,9 @@ class ViewerSmokeTest(unittest.TestCase):
         empty.write_text("[]", encoding="utf-8")
         at = self.run_app(empty)
         self.assertEqual(len(at.exception), 0)
-        self.assertTrue(any("표시할 글이 없습니다" in t for t in self.texts(at.info)))
+        info = "\n".join(self.texts(at.info))
+        self.assertIn("표시할 글이 없습니다", info)
+        self.assertIn("게시글 새로고침", info)  # 화면에 있는 버튼 이름 그대로 안내한다
 
     def test_update_button_runs_crawl_then_parse(self):
         with mock.patch("viewer.updater.run_script", return_value="ok") as run_script:
@@ -229,6 +287,7 @@ class ViewerSmokeTest(unittest.TestCase):
         self.assertEqual(names, ["crawl_posts.py", "parse_posts.py"])
         crawl_args = list(run_script.call_args_list[0].args)
         self.assertEqual(crawl_args[crawl_args.index("--max-pages") + 1], "1")  # 테스트값(viewer/updater.py)
+        self.assertTrue(any("새로고침 완료" in s.label for s in at.status))  # 끝나면 진행 표시가 완료로 바뀐다
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""화면에 그릴 HTML 문자열을 만든다 (매치 카드·날짜 헤더·활성 필터 칩·KPI). streamlit을 쓰지 않는다."""
+"""화면에 그릴 HTML 문자열과 안내 문구를 만든다 (매치 카드·날짜 헤더·활성 필터 칩·KPI·상단 안내). streamlit을 쓰지 않는다."""
 from datetime import date, timedelta
 from html import escape
 
@@ -174,6 +174,36 @@ def build_filter_chips(chips: list) -> str:
         for ic, txt, acc in chips
     )
     return f'<div class="filter-chips">{chip_html}</div>'
+
+
+# ── 상단 안내 문구 (수집 시작일 설명 · 지금 보는 글의 기간) ──
+# 이 문구들은 화면에 늘 보이는 글자로 둔다. 마우스를 올려야 뜨는 도움말(help=)은 모바일에서 쓸 수 없다.
+# "~"는 마크다운에서 취소선으로 읽힐 수 있어 "부터 … 까지"로 쓴다.
+def _day_text(d: date, with_year: bool) -> str:
+    return f"{d.year}년 {d.month}월 {d.day}일" if with_year else f"{d.month}월 {d.day}일"
+
+
+def crawl_range_note(crawl_from: date, today: date) -> str:
+    """수집 시작일 칸 밑 설명. 어느 날짜의 글부터 모으는지, 그 날짜가 무엇의 날짜인지를 밝힌다."""
+    return (
+        f"{_day_text(crawl_from, crawl_from.year != today.year)} 이후부터 오늘까지 작성된 글을 수집합니다. "
+        "글을 올린 날짜 기준이며 경기 날짜와는 무관합니다."
+    )
+
+
+def data_range_note(created_range: tuple | None, total_posts: int, today: date) -> str:
+    """지금 화면이 어느 기간에 작성된 글 몇 건을 바탕으로 하는지(이 위에 지역·요일 같은 필터가 걸린다).
+    올해가 아닌 날짜가 끼면 연도도 적는다(같은 해면 앞쪽에만)."""
+    if created_range is None:
+        return f"전체 글 {total_posts:,}건 중에서 보여 줍니다."
+    start, end = created_range
+    with_year = start.year != today.year or end.year != today.year
+    if start == end:
+        span = f"{_day_text(start, with_year)}에 작성된"
+    else:
+        end_text = _day_text(end, with_year and end.year != start.year)
+        span = f"{_day_text(start, with_year)}부터 {end_text}까지 작성된"
+    return f"{span} 글 {total_posts:,}건 중에서 보여 줍니다."
 
 
 def build_kpi_row(total: int, open_count: int, week_count: int) -> str:

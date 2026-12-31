@@ -33,7 +33,8 @@
   }
 }
 
-.block-container { padding-top: 2.2rem; max-width: 980px; }
+/* 위쪽 여백: Streamlit의 고정 헤더(높이 60px, 흰 배경)가 제목 줄의 윗부분을 가리지 않을 만큼 */
+.block-container { padding-top: 3.6rem; max-width: 980px; }
 
 /* ── 히어로 ── */
 .app-hero {
