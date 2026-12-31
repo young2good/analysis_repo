@@ -1,0 +1,91 @@
+# 시험용: 사람이 Actions 탭에서 "Run workflow"를 눌렀을 때만 돈다(예약 실행 없음).
+# 카페(네이버·다음)가 GitHub 실행 서버에서도 글 목록을 주는지 확인하고, 결과를 data 브랜치에 올린다.
+# master에는 아무것도 커밋하지 않는다(커밋하면 Streamlit이 매번 다시 배포된다).
+# 수동 실행(workflow_dispatch)은 이 파일이 기본 브랜치(master)에 있어야 Actions 탭에서 보인다.
+name: Crawl posts (manual test)
+
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "작성일 기준 최근 N일"
+        required: true
+        default: "14"
+      max_pages:
+        description: "게시판당 최대 페이지 수 (한 페이지 = 20글)"
+        required: true
+        default: "40"
+
+# 한 번에 하나만 돈다. 이미 돌고 있으면 기다린다(취소하지 않는다).
+concurrency:
+  group: crawl-posts
+  cancel-in-progress: false
+
+# data 브랜치에 푸시하려면 쓰기 권한이 필요하다. 그 밖의 권한은 주지 않는다.
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash  # bash는 pipefail이 켜져서 `| tee`로 이어도 크롤링 실패가 그대로 전달된다
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # 크롤링·파싱에는 requests만 필요하다(streamlit·pandas는 설치하지 않는다). 버전은 requirements.txt와 맞춘다.
+      - name: Install requests
+        run: pip install "$(grep -E '^requests==' requirements.txt)"
+
+      - name: Crawl
+        working-directory: app_creator
+        env:
+          DAYS: ${{ inputs.days }}
+          MAX_PAGES: ${{ inputs.max_pages }}
+        run: |
+          # 입력은 숫자만 받는다(셸에 그대로 끼워 넣지 않는다)
+          [[ "$DAYS" =~ ^[0-9]+$ && "$MAX_PAGES" =~ ^[0-9]+$ ]] || { echo "days와 max_pages는 숫자여야 합니다"; exit 1; }
+          python crawl_posts.py --days "$DAYS" --max-pages "$MAX_PAGES" | tee "$RUNNER_TEMP/crawl.log"
+
+      # 다음 카페는 막혀도 오류 없이 0건으로 끝나므로, 출처별 글 수를 직접 세어 0건이면 여기서 실패시킨다.
+      - name: Check the result
+        working-directory: app_creator
+        run: python ../.github/scripts/check_crawl.py posts_raw.json "$RUNNER_TEMP/crawl.log"
+
+      - name: Parse
+        working-directory: app_creator
+        run: python parse_posts.py
+
+      # 실패해도 로그와 파일을 받아 볼 수 있게 남긴다.
+      - name: Keep the files for a few days
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: crawl-result
+          path: |
+            app_creator/posts_raw.json
+            app_creator/posts_temp.json
+            ${{ runner.temp }}/crawl.log
+          retention-days: 3
+          if-no-files-found: ignore
+
+      - name: Publish to the data branch
+        working-directory: app_creator
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DAYS: ${{ inputs.days }}  # 앞 단계에서 숫자인지 이미 확인한 값
+        run: |
+          bash ../.github/scripts/publish_data.sh data \
+            "data: crawl run ${{ github.run_id }} (days=$DAYS)" \
+            posts_raw.json posts_temp.json

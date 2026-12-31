@@ -218,3 +218,15 @@ app_creator/
 - 데이터는 로컬에서 만든다: `python crawl_posts.py` → `python parse_posts.py`로 `posts_temp.json`을 만든다. 이 파일은 지금 `.gitignore`에 있어서 저장소에 올라가지 않으므로, 배포 화면은 `posts_sample.json`(샘플)만 보여 준다. 실제 데이터를 보여 주려면 `posts_temp.json`을 git이 추적하게 바꾸고 갱신할 때마다 커밋해야 한다.
 
 > Vercel은 서버리스(요청이 올 때만 함수를 실행하는 구조)라 계속 켜 두는 Streamlit 서버에 맞지 않고, 진입 파일(`main.py` 등의 `app`)이 없어 빌드도 실패한다(`No python entrypoint found`). 그래서 Streamlit Community Cloud로 배포한다. 저장소에 Vercel 앱이 연결돼 있으면 PR마다 실패 표시가 뜨지만 배포와는 무관하다.
+
+### 크롤링 시험 워크플로 (GitHub Actions)
+
+카페가 GitHub 실행 서버에도 글 목록을 주는지 확인하는 **시험용**이다. 아직 앱은 이 결과를 읽지 않는다.
+
+- 파일: `.github/workflows/crawl.yml`, `.github/scripts/check_crawl.py`(결과 점검), `.github/scripts/publish_data.sh`(`data` 브랜치에 올리기).
+- 실행: 저장소의 Actions 탭 → **Crawl posts (manual test)** → Run workflow. 입력은 작성일 기준 최근 일수(기본 14)와 게시판당 최대 페이지 수(기본 40)다. 예약 실행은 없고 사람이 눌렀을 때만 돈다. 수동 실행은 이 파일이 `master`에 있어야 탭에 보인다.
+- 하는 일: 크롤링 → **출처별 글 수 점검** → 파싱 → 결과(`posts_raw.json`, `posts_temp.json`)를 `data` 브랜치에 올림. 점검이 있는 이유는 다음 카페가 막혀도 크롤러가 오류 없이 0건으로 끝나기 때문이다. 한 출처라도 0건이면 실패하고, 출처별 글 수는 실행 화면의 요약(Summary)에 나온다.
+- `data` 브랜치는 매번 커밋 하나짜리로 덮어써서(강제 푸시) 저장소가 커지지 않는다. `master`에는 아무것도 커밋하지 않는다(커밋하면 Streamlit이 매번 다시 배포된다). 스크립트는 `data`로 시작하는 브랜치 이름만 받는다.
+- 실행이 끝나면 결과 파일과 로그를 3일 동안 Artifacts에서 받을 수 있다.
+- 동시에 하나만 돈다(이미 돌고 있으면 기다린다). 제한 시간은 20분이다.
+- 비용: 공개 저장소에서 표준 실행 서버(`ubuntu-latest`)는 무료다. 비공개로 바꾸거나 큰 실행 서버를 쓰면 사용량이 계산되니 그때 다시 확인한다.
