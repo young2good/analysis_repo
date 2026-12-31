@@ -21,6 +21,7 @@ try:
 except ImportError:  # pragma: no cover
     AppTest = None
 
+import parsing  # noqa: E402
 from viewer import data, filters  # noqa: E402
 
 
@@ -105,16 +106,89 @@ class ViewerSmokeTest(unittest.TestCase):
     def test_old_format_file_is_explained_not_crashed(self):
         old = self.tmp / "old.json"
         sample = json.loads(data.SAMPLE_JSON.read_text(encoding="utf-8"))
+        gone = ("repost_of", "reposts", "repost_count", "similar_of", "similars", "similar_count",
+                "date_index", "date_count")
         for p in sample:
-            for key in ("repost_of", "reposts", "repost_count"):
+            for key in gone:
                 p.pop(key)
         old.write_text(json.dumps(sample, ensure_ascii=False), encoding="utf-8")
         at = self.run_app(old)
         self.assertEqual(len(at.exception), 0)
         message = "\n".join(self.texts(at.error))
         self.assertIn("옛 형식", message)
-        for key in ("repost_of", "reposts", "repost_count"):
+        for key in gone:
             self.assertIn(key, message)
+
+    def similar_pair_file(self):
+        """같은 자리에 글 구분만 다른 두 글(상대구함 최신, 기타)을 파싱해 만든 posts json."""
+        crawled = [
+            {"source": "naver_cafe", "cafe": "c", "board_id": "1", "board": "축매ㅣ인천", "dataid": "2624930",
+             "title": "12/12 토요일 백운공원10-12시 초청합니다", "created": "2026-12-10", "url": "https://n/1"},
+            {"source": "daum_cafe", "cafe": "c", "board_id": "2", "board": "인천부천 주말축구", "dataid": "67623",
+             "title": "12/12 토요일 백운공원 오전 10-12시", "created": "2026-12-09", "url": "https://d/1"},
+        ]
+        path = self.tmp / "similar.json"
+        path.write_text(json.dumps(parsing.enrich(crawled), ensure_ascii=False), encoding="utf-8")
+        return path
+
+    def test_similar_posts_fold_into_one_card_and_expand_with_the_toggle_off(self):
+        path = self.similar_pair_file()
+        at = self.run_app(path)
+        self.assertEqual(len(at.exception), 0)
+        html = "\n".join(self.texts(at.markdown))
+        self.assertEqual(self.count_cards(at), 1)
+        self.assertIn("비슷한 경기 1건", html)
+        self.assertIn("백운공원 오전 10-12시", html)  # 접힌 글의 제목이 펼침 안에 있다
+        self.assertTrue(any(c.label.startswith("재게시·비슷한 글 접기 (") for c in at.checkbox))
+
+        def fold_off(a):
+            next(c for c in a.checkbox if c.label.startswith("재게시·비슷한 글 접기")).set_value(False)
+
+        at = self.run_app(path, interact=fold_off)
+        self.assertEqual(self.count_cards(at), 2)  # 접기를 끄면 두 글이 따로 카드가 된다
+        self.assertNotIn("비슷한 경기 1건", "\n".join(self.texts(at.markdown)))  # 접힌 글이 따로 카드가 되어 블록이 없다
+        self.assertTrue(any("재게시·비슷한 글 펼침" in t for t in self.texts(at.markdown)))
+
+    def test_titles_with_line_breaks_do_not_turn_the_list_into_code(self):
+        # 제목에 줄바꿈이 있으면 카드 HTML의 한 줄이 맨 앞 칸에서 시작해 Streamlit이 들여쓰기를 지우지 못하고,
+        # 마크다운이 그 뒤의 들여쓴 줄을 코드 블록으로 읽어 HTML 소스가 화면에 그대로 나왔다
+        path = self.tmp / "breaks.json"
+        titles = [
+            "\n12/13(일) 20-22시 불암 초청합니다\n",
+            "12/13(일) 20-22시 불암 초청합니다\n\n둘째 줄",
+            "12/13(일) 20-22시 불암산 초청합니다",  # 줄바꿈 없는 글과 섞는다
+        ]
+        crawled = [{"source": "daum_cafe", "cafe": "c", "board_id": "1", "board": "서울북부 주말축구", "dataid": str(i),
+                    "title": t, "created": "2026-12-05", "url": f"https://d/{i}"} for i, t in enumerate(titles)]
+        path.write_text(json.dumps(parsing.enrich(crawled), ensure_ascii=False), encoding="utf-8")
+        at = self.run_app(path)
+        self.assertEqual(len(at.exception), 0)
+        listing = next(t for t in self.texts(at.markdown) if 'class="match-list"' in t)
+        for i, line in enumerate(listing.split("\n")):
+            self.assertTrue(line.startswith("<"), f"{i}번째 줄이 HTML 태그로 시작하지 않는다: {line[:50]!r}")
+        self.assertIn("12/13(일) 20-22시 불암 초청합니다", listing)
+
+    def test_a_post_with_several_dates_shows_one_card_per_date(self):
+        path = self.tmp / "multi.json"
+        crawled = [{"source": "daum_cafe", "cafe": "c", "board_id": "1", "board": "서울북부 주말축구", "dataid": "9",
+                    "title": "12월 13일, 20일, 27일 일요일 20-22시 불암산 초청합니다", "created": "2026-12-05", "url": "https://d/m"}]
+        path.write_text(json.dumps(parsing.enrich(crawled), ensure_ascii=False), encoding="utf-8")
+        at = self.run_app(path)
+        self.assertEqual(len(at.exception), 0)
+        html = "\n".join(self.texts(at.markdown))
+        self.assertEqual(self.count_cards(at), 3)                        # 날짜마다 카드 한 장
+        for header in ("12월 13일 일요일", "12월 20일 일요일", "12월 27일 일요일"):
+            self.assertIn(header, html)
+        for badge in ("📅 1/3", "📅 2/3", "📅 3/3"):
+            self.assertIn(badge, html)
+        self.assertTrue(any("전체 글 1건" in t for t in self.texts(at.caption)))  # 글 한 건이다(항목 3개가 아니다)
+
+    def test_intent_filter_also_matches_the_post_folded_inside_a_card(self):
+        # 카드는 상대구함이고 기타 글이 그 안에 접혀 있다. 기타만 골라도 그 카드가 남는다
+        at = self.run_app(self.similar_pair_file(), interact=lambda a: self.pills(a, "글 구분").set_value(["기타"]))
+        self.assertEqual(len(at.exception), 0)
+        self.assertEqual(self.count_cards(at), 1)
+        self.assertIn("비슷한 경기 1건", "\n".join(self.texts(at.markdown)))
 
     def test_empty_file_shows_a_notice(self):
         empty = self.tmp / "empty.json"

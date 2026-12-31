@@ -1,7 +1,11 @@
 """게시글 한 건(posts_temp.json의 한 항목)의 필드 계약.
 
-crawl_posts.py가 만든 원본 필드 8개에 parsing.enrich()가 파생 필드 15개를 더해, 글 한 건은 이 모듈이
-정한 23개 필드를 모두 가진다. 뷰어는 이 필드를 계산 없이 그대로 읽는다.
+crawl_posts.py가 만든 원본 필드 8개에 parsing.enrich()가 파생 필드 20개를 더해, 항목 한 건은 이 모듈이
+정한 28개 필드를 모두 가진다. 뷰어는 이 필드를 계산 없이 그대로 읽는다.
+
+항목은 글 한 건에 대응하지만, 글에 경기 날짜가 여러 개 적혀 있으면 날짜마다 한 항목이 된다. 그런 항목들은
+url·제목·장소·시간이 같고 match_date·date_index만 다르다. 그래서 url만으로는 항목을 가릴 수 없고 (url, match_date)가
+항목의 식별자다.
 
 필드를 추가·삭제·이름 변경하면 여기 POST_FIELDS를 먼저 고친다. tests/test_schema.py가 enrich() 출력과
 posts_sample.json이 이 목록과 어긋나면 실패해서 알려 준다.
@@ -35,7 +39,9 @@ POST_FIELDS = (
     Field("sido", (str, NONE), "장소", "시도. 매핑 안 되면 None"),
     Field("gu", (str, NONE), "장소", "구. 서울·인천은 필수(시군구 칩에 쓴다). 경기는 일반구가 있는 시만 값이 있고 칩에는 쓰지 않는다. 나머지는 None"),
     # ── 날짜·시간 (parsing/datetime_parse.py) ──
-    Field("match_date", (str,), "날짜·시간", "경기일 YYYY-MM-DD. 모르면 빈 문자열"),
+    Field("match_date", (str,), "날짜·시간", "경기일 YYYY-MM-DD. 모르면 빈 문자열. 한 글에 날짜가 여러 개면 날짜마다 한 항목이다"),
+    Field("date_index", (int,), "날짜·시간", "한 글에 날짜가 여러 개일 때 몇 번째 날짜인지(제목에 적힌 순서, 0부터). 하나면 0"),
+    Field("date_count", (int,), "날짜·시간", "글에 적힌 경기 날짜 수. 날짜를 몰라도 1"),
     Field("start_time", (str,), "날짜·시간", "시작 시각 HH:MM(24시간). 모르면 빈 문자열"),
     Field("end_time", (str,), "날짜·시간", "종료 시각 HH:MM(24시간). 모르면 빈 문자열"),
     Field("match_time", (str,), "날짜·시간", "화면 표시용 시간 20:00~23:00. 모르면 빈 문자열"),
@@ -44,9 +50,13 @@ POST_FIELDS = (
     Field("intent", (str,), "의도", "상대구함 / 초청원함 / 양도 / 기타"),
     Field("is_closed", (bool,), "의도", "마감 표시([마감], (완료)) 여부"),
     # ── 재게시 (parsing/repost.py) ──
-    Field("repost_of", (str,), "재게시", "접히는 글이면 대표 글의 url, 아니면 빈 문자열"),
-    Field("reposts", (list,), "재게시", "대표 글에 매달린 이전 글 [{created, url, source}] 최신순, 없으면 []"),
+    Field("repost_of", (str,), "재게시", "같은 경기로 접히는 글이면 묶음 대표 글의 url, 아니면 빈 문자열"),
+    Field("reposts", (list,), "재게시", "대표 글에 매달린 같은 경기의 이전 글 [{created, url, source, title, intent}] 최신순, 없으면 []"),
     Field("repost_count", (int,), "재게시", "len(reposts)"),
+    # ── 비슷한 경기 (parsing/repost.py) ──
+    Field("similar_of", (str,), "비슷한 경기", "비슷한 경기로 접히는 글이면 카드 대표 글의 url, 아니면 빈 문자열"),
+    Field("similars", (list,), "비슷한 경기", "카드 대표 글에 매달린 비슷한 경기 글 [{created, url, source, title, intent}] 최신순, 없으면 []"),
+    Field("similar_count", (int,), "비슷한 경기", "len(similars)"),
 )
 
 FIELD_NAMES = tuple(f.name for f in POST_FIELDS)

@@ -21,6 +21,7 @@ def post(**kw):
         "sido": "경기도", "city": "고양시", "gu": None, "std_name": "고양종합운동장",
         "match_date": "2026-12-26", "match_time": "20:00~22:00", "start_time": "20:00", "time_band": "저녁", "match_dt": date(2026, 12, 26), "intent": "상대구함", "is_closed": False,
         "repost_of": "", "reposts": [], "repost_count": 0,
+        "similar_of": "", "similars": [], "similar_count": 0,
     }
     row.update(kw)
     return row
@@ -136,30 +137,67 @@ class RegionTest(unittest.TestCase):
 
 class FoldRepostsTest(unittest.TestCase):
     def setUp(self):
-        self.reposts = [{"created": "2026-12-15", "url": "https://a/1", "source": "daum_cafe"}]
+        self.reposts = [{"created": "2026-12-15", "url": "https://a/1", "source": "daum_cafe", "title": "t", "intent": "상대구함"}]
+        self.similars = [{"created": "2026-12-14", "url": "https://a/2", "source": "naver_cafe", "title": "u", "intent": "기타"}]
         self.df = frame(
-            post(repost_count=1, reposts=self.reposts),
-            post(repost_of="https://a/rep"),
-            post(),
+            post(repost_count=1, reposts=self.reposts, similar_count=1, similars=self.similars),  # 0 카드 대표
+            post(repost_of="https://a/rep"),                                                       # 1 같은 경기로 접힘
+            post(similar_of="https://a/rep"),                                                      # 2 비슷한 경기로 접힘
+            post(),                                                                                # 3 단독 글
         )
 
     def test_on_keeps_only_representative_and_plain_posts(self):
         out = filters.fold_reposts(self.df, True)
         self.assertEqual(len(out), 2)
         self.assertEqual(out.index.tolist(), [0, 1])
-        self.assertEqual((out["repost_of"] != "").sum(), 0)
-        self.assertEqual(out.iloc[0]["repost_count"], 1)
+        self.assertEqual(filters.folded_mask(out).sum(), 0)
+        self.assertEqual((out.iloc[0]["repost_count"], out.iloc[0]["similar_count"]), (1, 1))
+
+    def test_folded_mask_covers_both_kinds_of_fold(self):
+        self.assertEqual(filters.folded_mask(self.df).tolist(), [False, True, True, False])
 
     def test_off_keeps_every_post_but_hides_the_fold_markers(self):
         out = filters.fold_reposts(self.df, False)
-        self.assertEqual(len(out), 3)
-        self.assertEqual(out["repost_count"].tolist(), [0, 0, 0])
-        self.assertEqual(out["reposts"].tolist(), [[], [], []])
+        self.assertEqual(len(out), 4)
+        self.assertEqual(out["repost_count"].tolist(), [0, 0, 0, 0])
+        self.assertEqual(out["similar_count"].tolist(), [0, 0, 0, 0])
+        self.assertEqual(out["reposts"].tolist(), [[]] * 4)
+        self.assertEqual(out["similars"].tolist(), [[]] * 4)
 
     def test_off_does_not_modify_the_input(self):
         filters.fold_reposts(self.df, False)
-        self.assertEqual(self.df["repost_count"].tolist(), [1, 0, 0])
+        self.assertEqual(self.df["repost_count"].tolist(), [1, 0, 0, 0])
         self.assertEqual(self.df.iloc[0]["reposts"], self.reposts)
+        self.assertEqual(self.df.iloc[0]["similars"], self.similars)
+
+
+class IntentMaskTest(unittest.TestCase):
+    def setUp(self):
+        etc_inside = [{"created": "2026-12-14", "url": "u", "source": "daum_cafe", "title": "t", "intent": "기타"}]
+        transfer_inside = [{"created": "2026-12-14", "url": "v", "source": "daum_cafe", "title": "t", "intent": "양도"}]
+        self.df = frame(
+            post(intent="상대구함"),                                        # 0 접힌 글 없음
+            post(intent="상대구함", similars=etc_inside, similar_count=1),  # 1 안에 기타가 접혀 있다
+            post(intent="기타", similars=transfer_inside, similar_count=1), # 2 카드는 기타, 안에 양도
+        )
+
+    def mask(self, *intents):
+        return filters.intent_mask(self.df, list(intents)).tolist()
+
+    def test_card_matches_on_its_own_intent(self):
+        self.assertEqual(self.mask("상대구함"), [True, True, False])
+
+    def test_card_also_matches_on_an_intent_folded_inside_it(self):
+        self.assertEqual(self.mask("기타"), [False, True, True])
+        self.assertEqual(self.mask("양도"), [False, False, True])
+
+    def test_several_picked_intents_are_combined(self):
+        self.assertEqual(self.mask("양도", "상대구함"), [True, True, True])
+
+    def test_unfolded_view_sees_only_the_cards_own_intent(self):
+        # 접기를 끄면 접힌 글이 따로 카드가 되므로 안에 든 구분은 비운다
+        off = filters.fold_reposts(self.df, False)
+        self.assertEqual(filters.intent_mask(off, ["기타"]).tolist(), [False, False, True])
 
 
 class CompleteRowsTest(unittest.TestCase):
@@ -242,6 +280,11 @@ class ApplyFiltersTest(unittest.TestCase):
     def test_intent_and_closed_filters(self):
         self.assertEqual(self.ids(self.run_filters(selected_intents=["양도"])), [3])
         self.assertNotIn(4, self.ids(self.run_filters(exclude_closed=True)))
+
+    def test_intent_filter_keeps_a_card_whose_folded_post_has_the_intent(self):
+        inside = [{"created": "2026-12-14", "url": "u", "source": "daum_cafe", "title": "t", "intent": "양도"}]
+        self.df.at[0, "similars"] = inside  # 0번 카드(상대구함) 안에 양도 글이 접혀 있다
+        self.assertEqual(self.ids(self.run_filters(selected_intents=["양도"])), [1, 3])
 
     def test_time_band_filter_picks_by_band_and_drops_unknown_time(self):
         self.assertEqual(self.ids(self.run_filters(selected_bands=["낮"])), [5])

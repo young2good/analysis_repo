@@ -4,6 +4,7 @@ app_creator 폴더에서 실행한다:
     python -m unittest discover -s tests -v
 """
 import sys
+import textwrap
 import unittest
 from datetime import date
 from pathlib import Path
@@ -12,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import pandas as pd  # noqa: E402
 
-from viewer import render  # noqa: E402
+from viewer import data, render  # noqa: E402
 
 INTENTS = ["상대구함", "양도", "초청원함"]
 
@@ -59,23 +60,60 @@ class DayHeaderTest(unittest.TestCase):
         self.assertNotIn("day-chip", render.day_header_label(date(2026, 12, 25), self.TODAY))
 
 
+def folded(url, created="2026-12-15", source="daum_cafe", title="12/26 용마폭포공원축구장", intent="상대구함"):
+    """카드 안에 접힌 글 한 건(reposts·similars의 항목)."""
+    return {"created": created, "url": url, "source": source, "title": title, "intent": intent}
+
+
 class DupsDetailsTest(unittest.TestCase):
     def test_no_reposts_gives_empty_string(self):
         self.assertEqual(render.build_dups_details([]), "")
 
-    def test_lists_each_repost_with_short_date_and_link(self):
+    def test_lists_each_repost_with_short_date_title_and_link(self):
         html = render.build_dups_details([
-            {"created": "2026-12-15", "url": "https://a/1", "source": "daum_cafe"},
-            {"created": "2026-12-09", "url": "https://a/2", "source": "naver_cafe"},
-        ])
+            folded("https://a/1", title="첫 글"),
+            folded("https://a/2", created="2026-12-09", source="naver_cafe", title="둘째 글"),
+        ], INTENTS)
         self.assertIn("2번 더 올라왔어요", html)
         self.assertIn('href="https://a/1"', html)
         self.assertIn("12/15 · daum_cafe", html)
         self.assertIn("12/9 · naver_cafe", html)
+        self.assertEqual(html.count('class="dup-row"'), 2)  # 접힌 글마다 한 줄
+        self.assertIn("첫 글", html)
+        self.assertIn("둘째 글", html)
+
+    def test_each_row_shows_its_intent_badge(self):
+        html = render.build_dups_details([folded("https://a/1", intent="양도")], INTENTS)
+        self.assertIn('badge badge-cat-2">양도', html)
 
     def test_unreadable_date_is_shown_as_is(self):
-        html = render.build_dups_details([{"created": None, "url": "https://a/1", "source": "daum_cafe"}])
+        html = render.build_dups_details([folded("https://a/1", created=None)])
         self.assertIn("None · daum_cafe", html)
+
+    def test_title_and_url_cannot_inject_html(self):
+        html = render.build_dups_details([folded('https://a/1"><script>', title="<b>글</b> & 글")])
+        self.assertNotIn("<script>", html)
+        self.assertNotIn("<b>", html)
+        self.assertIn("&lt;b&gt;글&lt;/b&gt; &amp; 글", html)
+
+    def test_a_row_without_a_title_still_renders(self):
+        self.assertIn('class="dup-row"', render.build_dups_details([{"created": "2026-12-15", "url": "u", "source": "daum_cafe"}]))
+
+
+class SimilarDetailsTest(unittest.TestCase):
+    def test_no_similars_gives_empty_string(self):
+        self.assertEqual(render.build_similar_details([]), "")
+
+    def test_lists_each_similar_post_with_its_intent(self):
+        html = render.build_similar_details([
+            folded("https://a/1", intent="기타", title="기타 글"),
+            folded("https://a/2", intent="양도", title="양도 글"),
+        ], INTENTS)
+        self.assertIn("비슷한 경기 2건", html)
+        self.assertIn("mc-similar", html)
+        self.assertEqual(html.count('class="dup-row"'), 2)
+        self.assertIn(">기타<", html)
+        self.assertIn('badge badge-cat-2">양도', html)
 
 
 class MatchCardTest(unittest.TestCase):
@@ -102,9 +140,123 @@ class MatchCardTest(unittest.TestCase):
         self.assertNotIn("<b>", html)
 
     def test_reposts_render_a_details_block(self):
-        reposts = [{"created": "2026-12-15", "url": "https://a/1", "source": "daum_cafe"}]
+        reposts = [folded("https://a/1")]
         self.assertIn("mc-dups", render.build_match_card(card_row(reposts=reposts), INTENTS))
         self.assertNotIn("mc-dups", render.build_match_card(card_row(), INTENTS))
+
+    def test_similar_block_comes_after_the_same_match_block(self):
+        html = render.build_match_card(
+            card_row(reposts=[folded("https://a/1")], similars=[folded("https://a/2", intent="기타")]), INTENTS)
+        self.assertLess(html.index("같은 경기로 이전에 1번 더 올라왔어요"), html.index("비슷한 경기 1건"))
+
+    def test_similar_block_alone_and_card_without_the_field(self):
+        html = render.build_match_card(card_row(similars=[folded("https://a/2", intent="기타")]), INTENTS)
+        self.assertIn("비슷한 경기 1건", html)
+        self.assertNotIn("같은 경기로 이전에", html)
+        self.assertNotIn("비슷한 경기", render.build_match_card(card_row(), INTENTS))  # similars 열이 없는 행도 그려진다
+
+
+def markdown_safe_problems(html: str) -> list:
+    """st.markdown에 HTML로 넣을 문자열에서 마크다운이 HTML로 읽지 않을 줄을 찾는다.
+
+    마크다운은 HTML 블록을 빈 줄에서 끝내고, 그 뒤의 4칸 이상 들여쓴 줄을 코드 블록으로 읽는다. Streamlit은 본문의
+    공통 들여쓰기를 지운 뒤 넘기므로, 줄 하나라도 맨 앞 칸에서 시작하면 지워지는 들여쓰기가 없어진다. 그래서 모든 줄이
+    들여쓰기 없이 "<"로 시작하고 빈 줄이 없어야 한다(어느 줄이 깨져도 나머지가 코드로 보이지 않는다)."""
+    problems = []
+    for i, line in enumerate(html.split("\n")):
+        if not line.strip():
+            problems.append(f"{i}번째 줄이 빈 줄이다")
+        elif line != line.lstrip():
+            problems.append(f"{i}번째 줄이 들여쓰기로 시작한다: {line[:40]!r}")
+        elif not line.startswith("<"):
+            problems.append(f"{i}번째 줄이 HTML 태그가 아니라 글자로 시작한다: {line[:40]!r}")
+    return problems
+
+
+# 줄바꿈·탭·CR·줄 구분 문자가 든 제목. 실제 글 중에도 있다("\n12/8(화),  12/22(화)\n20:00~22:00 …")
+BREAKING_TITLES = (
+    "\n12/8(화),  12/22(화)\n20:00~22:00 은평구립구장 매치 상대팀 초청합니다",
+    "12/14(월) 18~20시 효창공원 매치구합니다\n",
+    "첫 줄\n\n빈 줄 다음 줄\n    네 칸 들여쓴 줄",
+    "탭\t과 CR\r과 줄 구분 과 NEL\u0085과 NBSP 뒤",
+)
+
+
+class LineBreakSafetyTest(unittest.TestCase):
+    """제목에 줄바꿈이 있어도 카드 HTML이 화면에 소스로 나오지 않는다."""
+
+    def entry(self, title):
+        return {"created": "2026-12-15", "url": "https://a/1", "source": "daum_cafe", "title": title, "intent": "상대구함"}
+
+    def test_a_card_is_a_single_line_whatever_the_title_holds(self):
+        for title in BREAKING_TITLES:
+            html = render.build_match_card(
+                card_row(title=title, reposts=[self.entry(title)], similars=[self.entry(title)]), INTENTS)
+            self.assertNotIn("\n", html, repr(title))
+            self.assertNotIn("\r", html, repr(title))
+            self.assertNotIn(" ", html, repr(title))
+
+    def test_whitespace_in_a_title_collapses_to_single_spaces(self):
+        html = render.build_match_card(card_row(title="\n12/8(화),  12/22(화)\n20:00~22:00 은평구립구장"), INTENTS)
+        self.assertIn('<div class="mc-title">12/8(화), 12/22(화) 20:00~22:00 은평구립구장</div>', html)
+
+    def test_the_list_has_no_blank_or_indented_lines_for_any_title(self):
+        rows = []
+        for i, title in enumerate(BREAKING_TITLES * 2):
+            # 접힌 글이 있는 카드와 없는 카드를 섞는다: 없는 카드는 예전에 빈 줄을 남겼다
+            extra = {"reposts": [self.entry(title)]} if i % 2 else {}
+            rows.append(card_row(url=f"https://x/{i}", title=title, match_dt=date(2026, 12, 12 + i % 3), **extra))
+        html = render.build_match_list(pd.DataFrame(rows), INTENTS, date(2026, 12, 12))
+        self.assertEqual(markdown_safe_problems(html), [])
+        # Streamlit이 넘기기 전에 하는 정리(들여쓰기 제거·앞뒤 공백 제거)가 아무것도 바꾸지 않는다
+        self.assertEqual(textwrap.dedent(html).strip(), html)
+
+    def test_the_real_sample_renders_without_blank_or_indented_lines(self):
+        df = data.build_frame(data.load_posts(data.SAMPLE_JSON))
+        html = render.build_match_list(df, INTENTS, date(2026, 12, 12))
+        self.assertEqual(markdown_safe_problems(html), [])
+
+    def test_markup_characters_in_a_title_are_escaped(self):
+        html = render.build_match_card(card_row(title='<img src=x onerror="a()"> & "따옴표"'), INTENTS)
+        self.assertNotIn("<img", html)
+        self.assertIn("&lt;img src=x onerror=&quot;a()&quot;&gt; &amp; &quot;따옴표&quot;", html)
+
+
+class MissingValueTest(unittest.TestCase):
+    """장소·시간을 모르는 글은 "장소 미정"·"시간 미정"으로 보인다. 값이 None이든 NaN이든 같다."""
+
+    def test_none_nan_and_na_show_the_placeholders(self):
+        for missing in (None, float("nan"), pd.NA):
+            html = render.build_match_card(card_row(std_name=missing, match_time=missing), INTENTS)
+            self.assertIn("장소 미정", html, repr(missing))
+            self.assertIn("시간 미정", html, repr(missing))
+            self.assertNotIn(">nan<", html, repr(missing))
+
+    def test_known_values_are_shown_and_stripped(self):
+        html = render.build_match_card(card_row(std_name=" 용마폭포공원축구장 ", match_time=" 20:00~22:00 "), INTENTS)
+        self.assertIn('<div class="mc-venue">용마폭포공원축구장</div>', html)
+        self.assertIn('<span class="t">20:00~22:00</span>', html)
+
+    def test_posts_without_a_venue_read_from_json_render_as_a_placeholder(self):
+        # None은 DataFrame을 만들 때 NaN이 될 수 있으므로(pandas 3) 실제 읽기 경로로 확인한다
+        df = data.build_frame(data.load_posts(data.SAMPLE_JSON))
+        unmapped = df[df["std_name"].isna()]
+        self.assertFalse(unmapped.empty)  # 샘플에 장소 없는 글이 없으면 이 확인이 아무것도 보지 못한다
+        html = render.build_match_list(unmapped, INTENTS, date(2026, 12, 12))
+        self.assertIn("장소 미정", html)
+        self.assertNotIn(">nan<", html)
+
+
+class MultiDateBadgeTest(unittest.TestCase):
+    def test_card_of_a_multi_date_post_says_which_date_it_is(self):
+        html = render.build_match_card(card_row(date_index=1, date_count=3), INTENTS)
+        self.assertIn("badge-multi", html)
+        self.assertIn("📅 2/3", html)
+        self.assertIn("이 글에 적힌 경기 날짜 3개 중 2번째", html)
+
+    def test_single_date_card_and_a_row_without_the_fields_have_no_badge(self):
+        self.assertNotIn("badge-multi", render.build_match_card(card_row(date_index=0, date_count=1), INTENTS))
+        self.assertNotIn("badge-multi", render.build_match_card(card_row(), INTENTS))
 
 
 class MatchListTest(unittest.TestCase):

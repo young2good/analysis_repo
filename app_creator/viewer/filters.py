@@ -86,15 +86,31 @@ def region_summary(selected_sidos: list, selected_subs: list) -> str:
     return "·".join(parts)
 
 
+def folded_mask(df: pd.DataFrame) -> pd.Series:
+    """다른 글 밑에 접히는 글: 같은 경기의 재게시이거나 비슷한 경기로 접히는 글."""
+    return (df["repost_of"] != "") | (df["similar_of"] != "")
+
+
 def fold_reposts(df: pd.DataFrame, dedup_on: bool) -> pd.DataFrame:
-    """재게시 글 접기. 켜면 대표 글만 남기고 접히는 글을 뺀다(이후 필터·KPI는 대표 글 기준).
-    끄면 모든 글을 개별 카드로 보여 주도록 카드 안의 접기 표시(reposts·repost_count)를 비운다."""
+    """재게시·비슷한 글 접기. 켜면 카드 대표 글만 남기고 접히는 글을 뺀다(이후 필터·KPI는 대표 글 기준,
+    단 글 구분 필터는 접힌 글의 구분도 본다). 끄면 모든 글을 개별 카드로 보여 주도록 카드 안의 접기 표시
+    (reposts·repost_count·similars·similar_count)를 비운다."""
     if dedup_on:
-        return df[df["repost_of"] == ""].reset_index(drop=True)
+        return df[~folded_mask(df)].reset_index(drop=True)
     df = df.copy()
-    df["reposts"] = [[] for _ in range(len(df))]
+    for field in ("reposts", "similars"):
+        df[field] = [[] for _ in range(len(df))]
     df["repost_count"] = 0
+    df["similar_count"] = 0
     return df
+
+
+def intent_mask(df: pd.DataFrame, selected_intents: list) -> pd.Series:
+    """글 구분 필터에 걸리는 카드. 카드 대표 글의 구분뿐 아니라 그 카드 안에 접힌 글(비슷한 경기)의 구분이
+    하나라도 고른 구분이면 남긴다. 같은 경기로 접힌 글은 대표 글과 구분이 같아 따로 볼 필요가 없다."""
+    picked = set(selected_intents)
+    in_fold = df["similars"].apply(lambda items: any(item.get("intent") in picked for item in items))
+    return df["intent"].isin(picked) | in_fold
 
 
 def rows_in_region(df: pd.DataFrame, selected_sidos: list, selected_subs: list) -> pd.DataFrame:
@@ -146,7 +162,7 @@ def apply_filters(df: pd.DataFrame, df_complete: pd.DataFrame | None, *, view_mo
 
     if not view.empty:
         if selected_intents:
-            view = view[view["intent"].isin(selected_intents)]
+            view = view[intent_mask(view, selected_intents)]
         if exclude_closed:
             view = view[~view["is_closed"]]
         if selected_bands:

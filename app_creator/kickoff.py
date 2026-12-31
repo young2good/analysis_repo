@@ -69,7 +69,8 @@ data_path = data.resolve_data_path()
 posts = data.load_posts(data_path)
 
 # 개발 편의용: json에 담긴 전체 글 수. 도시·글 구분 필터와 재게시 접기를 적용하기 전 값이다.
-total_posts = len(posts)
+# 한 글에 날짜가 여러 개면 날짜마다 항목이 있으니, 항목이 아니라 글 주소로 센다.
+total_posts = len({p["url"] for p in posts})
 if data_path == data.POSTS_JSON:
     mtime = datetime.fromtimestamp(data.POSTS_JSON.stat().st_mtime)
     mtime_slot.caption(f"마지막 업데이트: {mtime:%Y-%m-%d %H:%M} · 전체 글 {total_posts:,}건")
@@ -93,12 +94,13 @@ df = data.build_frame(posts)
 all_intents = sorted(df["intent"].dropna().unique().tolist())
 
 
-# ── 재게시(중복) 글 ─────────────────────────────
-# 같은 경기로 여러 번 올라온 글은 파싱 단계(parsing/repost.py)에서 이미 묶여 있다. 뷰어는 읽기만 한다.
-#   repost_of    : 접힐 글이면 대표 글의 url, 아니면 ""
-#   reposts      : 대표 글에 매달린 이전 글 목록 [{created, url, source}]
-#   repost_count : 그 건수
-has_reposts = bool((df["repost_of"] != "").any())
+# ── 재게시·비슷한 경기 글 ────────────────────────
+# 같은 경기로 여러 번 올라온 글과, 장소·경기일·시간은 같고 글 구분만 다른 비슷한 경기는 파싱 단계
+# (parsing/repost.py)에서 이미 묶여 있다. 뷰어는 읽기만 한다.
+#   repost_of / reposts / repost_count    : 같은 경기. 접힐 글이면 대표 글의 url, 대표 글의 이전 글 목록, 그 건수
+#   similar_of / similars / similar_count : 비슷한 경기. 접힐 글이면 카드 대표 글의 url, 카드에 접힌 글 목록, 그 건수
+# 글 목록 항목은 {created, url, source, title, intent}이다.
+has_reposts = bool(filters.folded_mask(df).any())
 
 # ── 필터 상태 초기화 ────────────────────────────
 selected_dates = None
@@ -118,12 +120,13 @@ with st.sidebar:
         help="필터보기: 날짜·시간·장소가 모두 입력된 게시글만 표시",
     ) or VIEW_FILTERED
 
-    _dup_total = int(df["repost_count"].sum())
+    _dup_total = int(filters.folded_mask(df).sum())
     dedup_on = st.checkbox(
-        f"재게시 글 접기{f' ({_dup_total}건)' if _dup_total else ''}",
+        f"재게시·비슷한 글 접기{f' ({_dup_total}건)' if _dup_total else ''}",
         value=True,
-        help="같은 경기(장소·경기일·시간)로 여러 번 올라온 글을 최신 1건만 표시하고 "
-             "나머지는 카드 안에 접어 둡니다.",
+        help="같은 경기(장소·경기일·시간·글 구분)로 여러 번 올라온 글과, 장소·경기일·시간은 같고 글 구분만 "
+             "다른 비슷한 경기를 최신 1건만 표시하고 나머지는 카드 안에 접어 둡니다. "
+             "글 구분 필터는 접힌 글의 구분도 함께 봅니다.",
     )
 
     # 지역은 시도 → 시군구 2단이고, 아무것도 고르지 않으면 전체 지역이다.
@@ -150,7 +153,7 @@ with st.sidebar:
             help="시군구를 고른 시도는 그 시군구만, 고르지 않은 시도는 전체를 보여 줍니다.",
         ) or []
 
-# 재게시 글 접기: 대표행만 남기고 하위 재게시글 제거 (이후 필터·KPI는 대표행 기준)
+# 재게시·비슷한 글 접기: 카드 대표행만 남기고 접히는 글 제거 (이후 필터·KPI는 대표행 기준, 글 구분 필터만 접힌 글도 봄)
 df = filters.fold_reposts(df, dedup_on)
 
 # ── 세부 필터: 팝오버 (글 구분 · 미완성 포함 · 날짜 · 장소) ──
@@ -252,7 +255,7 @@ if exclude_closed:
 if selected_bands and set(selected_bands) != set(filters.TIME_BAND_OPTIONS):
     chips.append(("🕐", "·".join(selected_bands), False))
 if not dedup_on and has_reposts:
-    chips.append(("🔁", "재게시 글 펼침", False))
+    chips.append(("🔁", "재게시·비슷한 글 펼침", False))
 if date_filter_label:
     chips.append(("📅", date_filter_label, False))
 _incomplete_on = [
