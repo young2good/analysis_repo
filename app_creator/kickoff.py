@@ -2,13 +2,14 @@
 
 데이터 생성 파이프라인: crawl_posts.py(크롤링) → parse_posts.py(파싱) → posts_temp.json
 상단 "게시글 새로고침" 버튼으로 위 파이프라인을 화면에서 직접 실행할 수 있다(로컬 실행일 때만).
-배포(Streamlit Community Cloud)에서는 버튼이 서버 파일을 방문자 모두에게 덮어쓰게 되므로 숨기고,
-로컬에서 만들어 커밋한 posts_temp.json을 보여 준다. 보일지는 viewer/updater.py의 refresh_enabled가 정한다.
+배포(Streamlit Community Cloud)에서는 버튼이 서버 파일을 방문자 모두에게 덮어쓰게 되므로 숨긴다. 보일지는
+viewer/updater.py의 refresh_enabled가 정한다. 배포에는 로컬 posts_temp.json이 없어서, GitHub Actions 워크플로가
+`data` 브랜치에 올린 최신 결과를 받아 보여 준다(읽는 순서는 viewer/data.py: 로컬 파일 → data 브랜치 → 샘플).
 보이는 곳에서도 새로고침은 서버 전체에서 한 번에 한 명, 끝난 뒤 10분은 비활성(카운트다운)이다.
 
 이 파일은 위젯을 그리고 흐름을 잇는다. 데이터 읽기·필터·HTML 생성은 viewer/ 패키지에 있다.
 """
-from datetime import date, datetime
+from datetime import date
 
 import pandas as pd
 import streamlit as st
@@ -111,8 +112,8 @@ if cooldown_slot is not None and (claimed or updater.GATE.status()[0] != updater
     with cooldown_slot.container():
         _cooldown_note()
 
-data_path = data.resolve_data_path()
-posts = data.load_posts(data_path)
+dataset = data.load_dataset(data.remote_base(updater.read_setting(data.DATA_URL_SETTING)))
+posts = dataset.posts
 
 # 개발 편의용: json에 담긴 전체 글 수. 도시·글 구분 필터와 재게시 접기를 적용하기 전 값이다.
 # 한 글에 날짜가 여러 개면 날짜마다 항목이 있으니, 항목이 아니라 글 주소로 센다.
@@ -120,21 +121,27 @@ total_posts = len({p["url"] for p in posts})
 # 마지막 업데이트 시각과, 지금 화면이 어느 기간에 작성된 글을 바탕으로 하는지(이 위에 지역·요일 등 필터가 걸린다).
 # 기간은 파일에 든 글의 작성일에서 읽으므로, 수집 시작일 칸의 값(다음에 수집할 범위)과 다를 수 있다.
 range_note = render.data_range_note(data.created_range(posts), total_posts, today)
-if data_path != data.POSTS_JSON:
-    # 새로고침 버튼이 없는 배포에서는 그 버튼을 안내하지 않는다.
-    hint = " 게시글 새로고침을 누르면 최신 글로 바뀝니다." if refresh_on else ""
+if dataset.source == data.SAMPLE:
+    hint = ""
+    if dataset.remote_failed:
+        hint += " 최신 데이터를 불러오지 못했어요. 잠시 뒤 다시 열어 보세요."
+    if refresh_on:  # 새로고침 버튼이 없는 배포에서는 그 버튼을 안내하지 않는다.
+        hint += " 게시글 새로고침을 누르면 최신 글로 바뀝니다."
     mtime_slot.caption(f"샘플 데이터입니다.{hint} · {range_note}")
-elif refresh_on:
-    mtime = datetime.fromtimestamp(data.POSTS_JSON.stat().st_mtime)
-    mtime_slot.caption(f"마지막 업데이트 {mtime:%Y-%m-%d %H:%M} · {range_note}")
+elif dataset.updated and (dataset.source == data.REMOTE or refresh_on):
+    # 로컬 파일의 수정 시각은 데이터를 만든 때와 같을 때만(로컬 실행) 적는다. 배포에서 저장소에 든 파일이라면 그 시각은
+    # 저장소를 내려받은 때라 적지 않는다. data 브랜치 데이터는 워크플로가 올린 meta.json의 만든 시각을 적는다.
+    mtime_slot.caption(f"마지막 업데이트 {dataset.updated:%Y-%m-%d %H:%M} · {range_note}")
 else:
-    # 배포에서는 파일 수정 시각이 데이터를 만든 때가 아니라 저장소를 내려받은 때라, 시각은 적지 않는다.
     mtime_slot.caption(range_note)
 
 # 글의 필드 목록은 parsing/schema.py가 정한다. 뷰어는 그 필드를 계산 없이 읽기만 하므로,
 # 필드가 빠진 옛 형식 파일은 중간에 KeyError로 죽기 전에 여기서 안내하고 멈춘다.
+# 안내할 해결 방법은 데이터가 어디서 왔는지에 따라 다르다: data 브랜치는 워크플로를 다시 돌리고, 로컬 파일은 다시 만든다.
 if not posts:
     st.info(
+        "data 브랜치에 글이 없습니다. GitHub Actions의 'Crawl posts' 워크플로를 다시 실행해 주세요."
+        if dataset.source == data.REMOTE else
         "표시할 글이 없습니다. 위의 '게시글 새로고침'으로 글을 수집해 주세요."
         if refresh_on else
         "표시할 글이 없습니다. 로컬에서 크롤링·파싱을 돌려 만든 `posts_temp.json`을 올려 주세요."
@@ -143,8 +150,10 @@ if not posts:
 _missing = missing_fields(posts)
 if _missing:
     st.error(
-        f"`{data_path.name}`이 옛 형식이라 읽을 수 없습니다 (없는 필드: {', '.join(_missing)}). "
-        + ("위의 '게시글 새로고침'을 누르거나 `python parse_posts.py`를 다시 실행해 주세요."
+        f"`{dataset.label}`이 옛 형식이라 읽을 수 없습니다 (없는 필드: {', '.join(_missing)}). "
+        + ("GitHub Actions의 'Crawl posts' 워크플로를 다시 실행해 data 브랜치를 새로 만들어 주세요."
+           if dataset.source == data.REMOTE else
+           "위의 '게시글 새로고침'을 누르거나 `python parse_posts.py`를 다시 실행해 주세요."
            if refresh_on else
            "로컬에서 `python parse_posts.py`를 다시 실행해 만든 `posts_temp.json`을 올려 주세요.")
     )

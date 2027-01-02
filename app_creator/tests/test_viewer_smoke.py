@@ -12,7 +12,7 @@ import re
 import sys
 import tempfile
 import unittest
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
@@ -37,6 +37,8 @@ class ViewerSmokeTest(unittest.TestCase):
         # 새로고침 문지기는 서버 전체가 같이 쓰는 모듈 객체라, 테스트끼리 쿨다운이 새지 않게 매번 비운다.
         updater.GATE.reset()
         self.addCleanup(updater.GATE.reset)
+        # 로컬 posts_temp.json이 없으면 GitHub data 브랜치를 받으러 가므로, 테스트는 기본으로 원격을 끈다(네트워크 없이 돈다).
+        self.enterContext(mock.patch.dict(os.environ, {"KICKOFF_DATA_URL": "off"}))
 
     def run_app(self, posts_json: Path, click_update=False, interact=None, **patches):
         """data.POSTS_JSON을 posts_json으로 바꿔 놓고 뷰어를 한 번 실행한다(없는 경로면 샘플을 읽는다).
@@ -512,6 +514,61 @@ class ViewerSmokeTest(unittest.TestCase):
         self.assertIn("옛 형식", message)
         self.assertIn("repost_of", message)
         self.assertNotIn("게시글 새로고침", message)
+
+    def run_remote(self, result, **env):
+        """로컬 파일이 없고 data 브랜치 받기(RemoteData.fetch)가 result를 돌려준다고 치고 배포 화면을 실행한다."""
+        with mock.patch.dict(os.environ, {"KICKOFF_DATA_URL": "https://example.test/data/", **env}), \
+                mock.patch.object(data.REMOTE_DATA, "fetch", return_value=result) as fetch:
+            at = self.run_deployed(self.tmp / "missing.json")
+        return at, fetch
+
+    def test_deployed_app_shows_the_data_branch_with_the_time_from_meta_json(self):
+        sample = json.loads(data.SAMPLE_JSON.read_text(encoding="utf-8"))
+        for p in sample:
+            p["created"] = "2026-12-10"
+        updated = datetime(2027, 1, 2, 12, 4, tzinfo=data.KST)
+        at, fetch = self.run_remote((sample, updated))
+        self.assertEqual(len(at.exception), 0)
+        fetch.assert_called_with("https://example.test/data/")
+        notes = [t for t in self.texts(at.caption) if "마지막 업데이트" in t]
+        self.assertEqual(len(notes), 1)
+        self.assertTrue(notes[0].startswith("마지막 업데이트 2027-01-02 12:04"), notes[0])
+        self.assertNotIn("샘플 데이터입니다", "\n".join(self.texts(at.caption)))
+        self.assertIn("match-card", "\n".join(self.texts(at.markdown)))
+
+    def test_data_branch_without_an_update_time_gives_only_the_span(self):
+        sample = json.loads(data.SAMPLE_JSON.read_text(encoding="utf-8"))
+        at, _ = self.run_remote((sample, None))
+        self.assertEqual(len(at.exception), 0)
+        captions = "\n".join(self.texts(at.caption))
+        self.assertIn("작성된 글", captions)
+        self.assertNotIn("마지막 업데이트", captions)
+
+    def test_failed_download_shows_the_sample_and_says_the_latest_could_not_be_loaded(self):
+        at, _ = self.run_remote(None)
+        self.assertEqual(len(at.exception), 0)
+        note = next(t for t in self.texts(at.caption) if "샘플 데이터입니다" in t)
+        self.assertIn("불러오지 못했어요", note)
+        self.assertNotIn("게시글 새로고침", note)  # 배포에는 그 버튼이 없다
+
+    def test_plain_sample_does_not_claim_a_failed_download(self):
+        at = self.run_app(self.tmp / "missing.json")  # 원격을 끈 기본 상태
+        note = next(t for t in self.texts(at.caption) if "샘플 데이터입니다" in t)
+        self.assertNotIn("불러오지 못했어요", note)
+
+    def test_old_or_empty_data_branch_points_at_the_workflow_not_at_local_files(self):
+        sample = json.loads(data.SAMPLE_JSON.read_text(encoding="utf-8"))
+        for p in sample:
+            p.pop("repost_of")
+        message = "\n".join(self.texts(self.run_remote((sample, None))[0].error))
+        self.assertIn("옛 형식", message)
+        self.assertIn("repost_of", message)
+        self.assertIn("워크플로", message)
+        self.assertNotIn("posts_temp.json을 올려", message)
+
+        info = "\n".join(self.texts(self.run_remote(([], None))[0].info))
+        self.assertIn("data 브랜치에 글이 없습니다", info)
+        self.assertIn("워크플로", info)
 
     def test_the_setting_can_force_the_refresh_panel_on(self):
         with mock.patch.dict(os.environ, {"KICKOFF_REFRESH": "1"}):
